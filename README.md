@@ -6,6 +6,9 @@ Trabalho de **Desenvolvimento Web II** – Web Service SOAP em Java com JAX‑WS
 - **Autor**: um autor pode escrever vários livros
 - **Livro**: um livro pode ter vários autores
 
+📘 **Guia completo do projeto:** [`docs/guia-completo.html`](docs/guia-completo.html): CRUD, arquitetura, código
+comentado, simulador interativo do Web Service, validações, execução e quiz para a arguição.
+
 📖 **Material de conceitos SOAP:** abra [`docs/conceitos-soap.html`](docs/conceitos-soap.html) no navegador
 (envelope interativo, WSDL, fluxo de uma chamada, JAX‑WS, SOAP × REST e perguntas para a arguição).
 
@@ -25,6 +28,7 @@ src/main/java/br/furb/biblioteca/
 ├── publisher/      BibliotecaPublisher       → publica o Web Service localmente
 └── cliente/        BibliotecaCliente         → aplicação cliente de teste
 docs/conceitos-soap.html                     → protótipo explicativo dos conceitos SOAP
+docs/guia-completo.html                      → guia completo: CRUD, código, simulador e quiz
 prints/                                      → prints do WSDL e dos testes
 ```
 
