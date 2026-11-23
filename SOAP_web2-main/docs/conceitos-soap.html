@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conceitos SOAP — Biblioteca</title>
+<style>
+:root{
+  --bg:#f7f5f0; --surface:#ffffff; --surface-2:#f0ede5; --text:#1f1d1a; --muted:#6b665d;
+  --border:#ddd7cb; --accent:#7a3e12; --accent-soft:#f4e6d8;
+  --env:#7a3e12; --hdr:#2f6f5e; --body:#2b5a9c; --fault:#a2322b;
+  --code-bg:#1f1d1a; --code-text:#ece7dc; --tag:#e9a46a; --attr:#9cc7b4; --val:#f0d48a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16140f; --surface:#201d17; --surface-2:#2a261f; --text:#ece7dc; --muted:#a8a194;
+    --border:#3a352c; --accent:#e9a46a; --accent-soft:#3a2a1c;
+    --env:#e9a46a; --hdr:#7fc4ae; --body:#8db4ec; --fault:#ef8a82;
+    --code-bg:#0f0e0b;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16140f; --surface:#201d17; --surface-2:#2a261f; --text:#ece7dc; --muted:#a8a194;
+  --border:#3a352c; --accent:#e9a46a; --accent-soft:#3a2a1c;
+  --env:#e9a46a; --hdr:#7fc4ae; --body:#8db4ec; --fault:#ef8a82;
+  --code-bg:#0f0e0b;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.6 ui-sans-serif,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+p code,li code,td code{background:var(--surface-2);padding:.1em .35em;border-radius:4px}
+a{color:var(--accent)}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+header.top{border-bottom:1px solid var(--border);background:var(--surface)}
+header.top .wrap{padding-top:40px;padding-bottom:28px}
+.eyebrow{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.15;margin:.3em 0 .4em;font-family:Georgia,"Times New Roman",serif;font-weight:600}
+h2{font-family:Georgia,"Times New Roman",serif;font-size:1.6rem;margin:0 0 .3em;font-weight:600}
+h3{font-size:1.05rem;margin:1.2em 0 .4em}
+.lead{color:var(--muted);max-width:62ch;margin:0}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border)}
+nav.toc .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+nav.toc a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:.88rem;padding:5px 10px;border-radius:999px;border:1px solid transparent}
+nav.toc a:hover{color:var(--text);border-color:var(--border)}
+section{padding:48px 0;border-bottom:1px solid var(--border)}
+.num{color:var(--accent);font-family:ui-monospace,Menlo,monospace;font-size:.85rem;margin-bottom:4px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card h3{margin-top:0}
+.muted{color:var(--muted)}
+pre.xml{background:var(--code-bg);color:var(--code-text);padding:16px;border-radius:10px;overflow-x:auto;margin:0;line-height:1.55}
+.t{color:var(--tag)} .a{color:var(--attr)} .v{color:var(--val)} .c{color:#8a8477;font-style:italic}
+
+/* Envelope interativo */
+.env-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.env-layout{grid-template-columns:1fr}}
+.box{border:2px solid var(--c);border-radius:10px;padding:12px 12px 12px;margin-top:8px;cursor:pointer;transition:background .15s;position:relative;background:transparent}
+.box > .lbl{font-family:ui-monospace,Menlo,monospace;font-size:.82rem;font-weight:700;color:var(--c)}
+.box.active{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.box:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.box .hint{font-size:.78rem;color:var(--muted)}
+.env-info h3{margin-top:0;color:var(--c,var(--accent))}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.seg button{border:0;background:var(--surface);color:var(--muted);padding:7px 12px;font:inherit;font-size:.88rem;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+
+/* Fluxo */
+.flow{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.node{flex:1 1 110px;min-width:110px;text-align:center;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 6px;font-size:.84rem;transition:all .2s}
+.node b{display:block;font-size:.92rem}
+.node.on{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px)}
+.node.done{opacity:.55}
+.flow-ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--border);background:var(--surface);color:var(--text);padding:8px 14px;border-radius:8px;font:inherit;font-size:.9rem;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.step-text{min-height:3.2em}
+
+/* WSDL */
+.wsdl-parts{display:flex;flex-direction:column;gap:8px}
+.wpart{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:start;border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface)}
+@media (max-width:560px){.wpart{grid-template-columns:1fr}}
+.wpart .tag{font-family:ui-monospace,Menlo,monospace;color:var(--accent);font-weight:700}
+.wpart .q{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+
+/* Arquitetura */
+.layers{display:flex;flex-direction:column;gap:6px}
+.layer{display:grid;grid-template-columns:170px 1fr;gap:12px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface)}
+@media (max-width:560px){.layer{grid-template-columns:1fr}}
+.layer .n{font-weight:700}
+.arrow{text-align:center;color:var(--muted);font-size:.9rem;line-height:1}
+
+/* Flashcards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.flash{perspective:900px;min-height:170px;cursor:pointer;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left}
+.flash .inner{position:relative;width:100%;height:100%;min-height:170px;transition:transform .45s;transform-style:preserve-3d}
+.flash.flipped .inner{transform:rotateY(180deg)}
+.flash .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;padding:16px;border:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:6px;overflow:auto}
+.flash .back{transform:rotateY(180deg);background:var(--accent-soft)}
+.flash .q{font-weight:600}
+.flash small{color:var(--muted);margin-top:auto;font-size:.75rem}
+@media (prefers-reduced-motion: reduce){.flash .inner{transition:none}}
+
+footer{padding:32px 0 48px;color:var(--muted);font-size:.88rem}
+.theme-toggle{position:absolute;top:14px;right:16px}
+header.top{position:relative}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button class="btn theme-toggle" id="themeBtn" type="button" aria-label="Alternar tema claro/escuro">◐ Tema</button>
+  <div class="wrap">
+    <div class="eyebrow">Desenvolvimento Web II · Web Service SOAP</div>
+    <h1>SOAP na prática: o Web Service da Biblioteca</h1>
+    <p class="lead">Material de apoio da equipe. Explica os conceitos de SOAP, WSDL e JAX‑WS usando o próprio projeto
+      (<code>Autor</code> ↔ <code>Livro</code>) e as mensagens XML reais que ele troca.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Seções">
+  <div class="wrap">
+    <a href="#oque">1. O que é</a>
+    <a href="#envelope">2. Envelope</a>
+    <a href="#wsdl">3. WSDL</a>
+    <a href="#fluxo">4. Fluxo de uma chamada</a>
+    <a href="#jaxws">5. JAX‑WS</a>
+    <a href="#projeto">6. Nosso projeto</a>
+    <a href="#rest">7. SOAP × REST</a>
+    <a href="#arguicao">8. Arguição</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- 1 -->
+<section id="oque">
+  <div class="num">01</div>
+  <h2>O que é SOAP?</h2>
+  <p><b>SOAP</b> (<i>Simple Object Access Protocol</i>) é um <b>protocolo</b> padronizado pelo W3C para troca de mensagens
+    entre sistemas, sempre em <b>XML</b>. Um sistema (cliente) chama uma operação de outro sistema (servidor) como se fosse
+    um método remoto, independente da linguagem de cada lado: um cliente em C# pode consumir nosso serviço Java.</p>
+  <div class="grid g3" style="margin-top:18px">
+    <div class="card"><h3>XML</h3><p class="muted">Formato de todas as mensagens. Garante que qualquer plataforma consiga ler.</p></div>
+    <div class="card"><h3>Envelope SOAP</h3><p class="muted">Estrutura fixa da mensagem: <code>Envelope</code>, <code>Header</code> (opcional), <code>Body</code> e <code>Fault</code> (erros).</p></div>
+    <div class="card"><h3>WSDL</h3><p class="muted">“Contrato” do serviço em XML: quais operações existem, parâmetros, tipos e endereço.</p></div>
+    <div class="card"><h3>Transporte</h3><p class="muted">Normalmente HTTP (método POST), mas o SOAP também funciona sobre SMTP, JMS etc.</p></div>
+    <div class="card"><h3>UDDI</h3><p class="muted">Registro/catálogo onde serviços podiam ser publicados e descobertos. Hoje é pouco usado.</p></div>
+    <div class="card"><h3>WS‑*</h3><p class="muted">Extensões padronizadas: WS‑Security, WS‑Addressing, WS‑ReliableMessaging, transações…</p></div>
+  </div>
+  <h3>Papéis na arquitetura de Web Services</h3>
+  <div class="grid g3">
+    <div class="card"><b>Provedor</b><p class="muted" style="margin:.3em 0 0">Publica o serviço e o WSDL. No projeto: <code>BibliotecaPublisher</code>.</p></div>
+    <div class="card"><b>Consumidor</b><p class="muted" style="margin:.3em 0 0">Lê o WSDL e chama as operações. No projeto: <code>BibliotecaCliente</code>.</p></div>
+    <div class="card"><b>Registro (UDDI)</b><p class="muted" style="margin:.3em 0 0">Onde o consumidor “descobre” o serviço. No projeto: a URL é conhecida, então não usamos.</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="envelope">
+  <div class="num">02</div>
+  <h2>A estrutura da mensagem (envelope)</h2>
+  <p class="muted">Clique em cada parte para ver o que ela faz. As mensagens abaixo foram capturadas do nosso serviço
+    rodando o cliente com <code>--xml</code>.</p>
+
+  <div class="seg" role="group" aria-label="Escolher mensagem">
+    <button type="button" data-msg="req" aria-pressed="true">Requisição</button>
+    <button type="button" data-msg="res" aria-pressed="false">Resposta</button>
+    <button type="button" data-msg="fault" aria-pressed="false">Erro (Fault)</button>
+  </div>
+
+  <div class="env-layout">
+    <div>
+      <div class="box active" style="--c:var(--env)" data-part="envelope" tabindex="0" role="button">
+        <span class="lbl">&lt;S:Envelope&gt;</span> <span class="hint">obrigatório</span>
+        <div class="box" style="--c:var(--hdr);border-style:dashed" data-part="header" tabindex="0" role="button">
+          <span class="lbl">&lt;S:Header&gt;</span> <span class="hint">opcional · não usado no projeto</span>
+        </div>
+        <div class="box" style="--c:var(--body)" data-part="body" tabindex="0" role="button">
+          <span class="lbl">&lt;S:Body&gt;</span> <span class="hint">obrigatório</span>
+          <div class="box" style="--c:var(--body);border-width:1px" data-part="payload" tabindex="0" role="button" id="payloadBox">
+            <span class="lbl" id="payloadLbl">&lt;ns2:cadastrarLivro&gt;</span> <span class="hint" id="payloadHint">operação + parâmetros</span>
+          </div>
+          <div class="box" style="--c:var(--fault);display:none" data-part="fault" tabindex="0" role="button" id="faultBox">
+            <span class="lbl">&lt;S:Fault&gt;</span> <span class="hint">faultcode + faultstring</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card env-info" id="envInfo" aria-live="polite"></div>
+  </div>
+
+  <h3>XML real trafegado</h3>
+  <pre class="xml" id="xmlView"></pre>
+  <p class="muted" style="font-size:.88rem">Por baixo, isso é um <code>HTTP POST</code> para
+    <code>http://localhost:8080/biblioteca/livros</code> com <code>Content-Type: text/xml</code>.
+    Em caso de erro o servidor responde <b>HTTP 500</b> com um <code>&lt;S:Fault&gt;</code> no corpo.</p>
+</section>
+
+<!-- 3 -->
+<section id="wsdl">
+  <div class="num">03</div>
+  <h2>WSDL: o contrato do serviço</h2>
+  <p><b>WSDL</b> (<i>Web Services Description Language</i>) é um XML que descreve <b>o quê</b> o serviço faz, <b>como</b>
+    chamá‑lo e <b>onde</b> ele está. O JAX‑WS gera o nosso automaticamente a partir das anotações Java.
+    Acesse com o servidor rodando: <a href="http://localhost:8080/biblioteca/livros?wsdl">/livros?wsdl</a> e
+    <a href="http://localhost:8080/biblioteca/autores?wsdl">/autores?wsdl</a>.</p>
+
+  <div class="wsdl-parts" style="margin-top:16px">
+    <div class="wpart"><div><div class="tag">&lt;types&gt;</div><div class="q">o quê · dados</div></div>
+      <div>Esquema XSD com os tipos complexos. Nosso <code>Livro.java</code> virou <code>&lt;xs:complexType name="livro"&gt;</code>
+      com <code>titulo</code>, <code>isbn</code>, <code>anoPublicacao</code>, <code>autores</code> (lista de <code>autor</code>)…
+      No nosso WSDL ele fica em <code>?xsd=1</code>.</div></div>
+    <div class="wpart"><div><div class="tag">&lt;message&gt;</div><div class="q">o quê · mensagens</div></div>
+      <div>Mensagens de entrada e saída de cada operação: <code>cadastrarLivro</code> e <code>cadastrarLivroResponse</code>.</div></div>
+    <div class="wpart"><div><div class="tag">&lt;portType&gt;</div><div class="q">o quê · interface</div></div>
+      <div>Conjunto abstrato de operações. Corresponde à interface <code>LivroWebService.java</code> (a SEI). Cada <code>@WebMethod</code> vira uma <code>&lt;operation&gt;</code>.</div></div>
+    <div class="wpart"><div><div class="tag">&lt;binding&gt;</div><div class="q">como</div></div>
+      <div>Liga o portType a um protocolo: SOAP sobre HTTP, estilo <code>document</code>, uso <code>literal</code>
+      (vem de <code>@SOAPBinding(style = DOCUMENT, use = LITERAL)</code>). Nome gerado: <code>LivroPortBinding</code>.</div></div>
+    <div class="wpart"><div><div class="tag">&lt;service&gt; / &lt;port&gt;</div><div class="q">onde</div></div>
+      <div>Endereço real do serviço: <code>&lt;soap:address location="http://localhost:8080/biblioteca/livros"/&gt;</code>.
+      Os nomes <code>LivroService</code> e <code>LivroPort</code> vêm do <code>@WebService</code> da classe <code>LivroWebServiceImpl</code>.</div></div>
+  </div>
+
+  <h3>Document/literal × RPC</h3>
+  <p class="muted">O exemplo da calculadora em aula usa <code>Style.RPC</code>. Usamos <code>DOCUMENT</code> (o padrão e o mais
+    recomendado, compatível com o WS‑I Basic Profile) porque trabalhamos com objetos complexos (<code>Livro</code> com lista de
+    <code>Autor</code>): o Body leva um documento XML validável pelo XSD do WSDL.</p>
+</section>
+
+<!-- 4 -->
+<section id="fluxo">
+  <div class="num">04</div>
+  <h2>O caminho de uma chamada</h2>
+  <p class="muted">Exemplo: o cliente executa <code>livroWS.cadastrarLivro("O Hobbit", "978-85-9508-078-8", 1937, 4)</code>.
+    Avance passo a passo.</p>
+  <div class="flow" id="flow">
+    <div class="node"><b>Cliente</b>BibliotecaCliente</div>
+    <div class="node"><b>Stub / Proxy</b>Service.getPort</div>
+    <div class="node"><b>HTTP POST</b>XML SOAP</div>
+    <div class="node"><b>Endpoint</b>JAX‑WS runtime</div>
+    <div class="node"><b>Impl</b>LivroWebServiceImpl</div>
+    <div class="node"><b>Modelo</b>Livro (sets)</div>
+    <div class="node"><b>Controle</b>LivroController</div>
+  </div>
+  <div class="card step-text" id="stepText" aria-live="polite"></div>
+  <div class="flow-ctrl" style="margin-top:12px">
+    <button class="btn" id="prevStep" type="button">← Voltar</button>
+    <button class="btn primary" id="nextStep" type="button">Próximo →</button>
+    <span class="muted" id="stepCount" style="font-size:.88rem"></span>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="jaxws">
+  <div class="num">05</div>
+  <h2>JAX‑WS: SOAP em Java</h2>
+  <p><b>JAX‑WS</b> (<i>Jakarta XML Web Services</i>, antes <i>Java API for XML Web Services</i>) é a especificação Java para
+    criar e consumir Web Services SOAP com anotações. Ela usa o <b>JAXB</b> para converter objetos Java ⇄ XML
+    automaticamente. Desde o Java 11 ela não vem mais no JDK, por isso o <code>pom.xml</code> inclui a dependência
+    <code>com.sun.xml.ws:jaxws-rt</code> (pacotes <code>jakarta.*</code> em vez de <code>javax.*</code>).</p>
+  <div class="tablewrap" style="margin-top:14px">
+  <table>
+    <thead><tr><th>Anotação / classe</th><th>Para que serve</th><th>Onde usamos</th></tr></thead>
+    <tbody>
+      <tr><td><code>@WebService</code></td><td>Marca a interface (SEI) ou a classe (SIB) como Web Service; define namespace, nome do serviço e da porta.</td><td><code>AutorWebService</code>, <code>AutorWebServiceImpl</code>…</td></tr>
+      <tr><td><code>@SOAPBinding</code></td><td>Estilo da mensagem: <code>DOCUMENT</code>/<code>RPC</code> e <code>LITERAL</code>/<code>ENCODED</code>.</td><td>Interfaces SEI</td></tr>
+      <tr><td><code>@WebMethod</code></td><td>Expõe o método como operação SOAP.</td><td>Todos os métodos CRUD</td></tr>
+      <tr><td><code>@WebParam</code></td><td>Dá nome ao parâmetro no XML (sem ele vira <code>arg0</code>, <code>arg1</code>…).</td><td><code>titulo</code>, <code>isbn</code>…</td></tr>
+      <tr><td><code>@WebResult</code></td><td>Dá nome ao elemento de retorno (sem ele vira <code>return</code>).</td><td><code>livro</code>, <code>autor</code>, <code>mensagem</code></td></tr>
+      <tr><td><code>Endpoint.publish(url, impl)</code></td><td>Sobe um servidor HTTP embutido e publica o serviço + WSDL.</td><td><code>BibliotecaPublisher</code></td></tr>
+      <tr><td><code>Service.create(wsdl, qname)</code><br><code>getPort(...)</code></td><td>No cliente: lê o WSDL e cria um proxy (stub) que implementa a interface.</td><td><code>BibliotecaCliente</code></td></tr>
+      <tr><td><code>SOAPFaultException</code></td><td>Exceção recebida pelo cliente quando o servidor devolve um <code>&lt;S:Fault&gt;</code>.</td><td>Testes de validação no cliente</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted" style="font-size:.9rem;margin-top:12px"><b>Por que o modelo tem construtor vazio?</b> O JAXB precisa criar o objeto
+    vazio e preencher pelos sets/gets ao converter XML ⇄ Java.</p>
+</section>
+
+<!-- 6 -->
+<section id="projeto">
+  <div class="num">06</div>
+  <h2>Como o projeto aplica cada critério</h2>
+  <div class="layers">
+    <div class="layer"><div class="n">Cliente</div><div><code>cliente/BibliotecaCliente</code> — testa todas as operações e 10 cenários de erro.</div></div>
+    <div class="arrow">↓ XML SOAP sobre HTTP ↓</div>
+    <div class="layer"><div class="n">Serviço SOAP</div><div><code>service/AutorWebService</code> + <code>AutorWebServiceImpl</code>, <code>LivroWebService</code> + <code>LivroWebServiceImpl</code> — cada método do CRUD é uma operação SOAP.</div></div>
+    <div class="arrow">↓</div>
+    <div class="layer"><div class="n">Controle</div><div><code>controller/AutorController</code> e <code>LivroController</code> — CRUD em <code>Map&lt;Integer, …&gt;</code> simulando o banco de dados.</div></div>
+    <div class="arrow">↓</div>
+    <div class="layer"><div class="n">Modelo</div><div><code>model/Autor</code> e <code>model/Livro</code> — validação de todos os campos nos <code>set</code>s, lançando exceções do pacote <code>exception</code>.</div></div>
+  </div>
+
+  <h3>Relacionamento N:N</h3>
+  <p>Um <b>livro</b> pode ter vários <b>autores</b> (<code>List&lt;Autor&gt; autores</code> em <code>Livro</code>), e um <b>autor</b>
+    pode estar em vários livros (operação <code>listarLivrosDoAutor</code>). Ao excluir um autor, ele é removido de todos os livros.</p>
+
+  <h3>Operações publicadas</h3>
+  <div class="grid g2">
+    <div class="card"><b>AutorService</b> <span class="muted">/biblioteca/autores</span>
+      <ul style="margin:.5em 0 0;padding-left:1.2em">
+        <li><code>cadastrarAutor</code> (C)</li><li><code>buscarAutor</code>, <code>listarAutores</code> (R)</li>
+        <li><code>atualizarAutor</code> (U)</li><li><code>excluirAutor</code> (D)</li><li><code>listarLivrosDoAutor</code></li></ul></div>
+    <div class="card"><b>LivroService</b> <span class="muted">/biblioteca/livros</span>
+      <ul style="margin:.5em 0 0;padding-left:1.2em">
+        <li><code>cadastrarLivro</code> (C)</li><li><code>buscarLivro</code>, <code>listarLivros</code> (R)</li>
+        <li><code>atualizarLivro</code> (U)</li><li><code>excluirLivro</code> (D)</li>
+        <li><code>adicionarAutorAoLivro</code>, <code>removerAutorDoLivro</code></li></ul></div>
+  </div>
+
+  <h3>Validações (exceções)</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Campo</th><th>Regra</th><th>Exceção</th></tr></thead>
+    <tbody>
+      <tr><td>Autor.nome</td><td>obrigatório, 3–100 caracteres, só letras/espaço/<code>.'-</code></td><td>CampoObrigatorio / ValorInvalido</td></tr>
+      <tr><td>Autor.nacionalidade</td><td>obrigatória, 3–50 caracteres</td><td>CampoObrigatorio / ValorInvalido</td></tr>
+      <tr><td>Autor.anoNascimento</td><td>entre 1000 e o ano atual</td><td>ValorInvalido</td></tr>
+      <tr><td>Livro.titulo</td><td>obrigatório, até 150 caracteres</td><td>CampoObrigatorio / ValorInvalido</td></tr>
+      <tr><td>Livro.isbn</td><td>obrigatório, 10 ou 13 dígitos; único</td><td>CampoObrigatorio / ValorInvalido / RegraNegocio</td></tr>
+      <tr><td>Livro.anoPublicacao</td><td>entre 1450 e o ano atual</td><td>ValorInvalido</td></tr>
+      <tr><td>Livro.quantidadeExemplares</td><td>não negativa</td><td>ValorInvalido</td></tr>
+      <tr><td>id (ambos)</td><td>maior que zero; precisa existir</td><td>ValorInvalido / RegistroNaoEncontrado</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="muted" style="font-size:.9rem;margin-top:10px">Qualquer exceção lançada no servidor é convertida pelo JAX‑WS em um
+    <code>&lt;S:Fault&gt;</code>; a mensagem da exceção vira o <code>faultstring</code> que o cliente exibe.</p>
+</section>
+
+<!-- 7 -->
+<section id="rest">
+  <div class="num">07</div>
+  <h2>SOAP × REST</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th></th><th>SOAP</th><th>REST</th></tr></thead>
+    <tbody>
+      <tr><td><b>Natureza</b></td><td>Protocolo com especificação formal</td><td>Estilo arquitetural</td></tr>
+      <tr><td><b>Formato</b></td><td>Somente XML (envelope)</td><td>JSON, XML, texto… (geralmente JSON)</td></tr>
+      <tr><td><b>Contrato</b></td><td>WSDL obrigatório/forte</td><td>Opcional (OpenAPI/Swagger)</td></tr>
+      <tr><td><b>Transporte</b></td><td>HTTP, SMTP, JMS…</td><td>HTTP</td></tr>
+      <tr><td><b>Operações</b></td><td>Orientado a operações (<code>cadastrarLivro</code>), quase sempre via POST</td><td>Orientado a recursos (<code>/livros</code>) com GET, POST, PUT, DELETE</td></tr>
+      <tr><td><b>Erros</b></td><td><code>&lt;Fault&gt;</code> padronizado</td><td>Códigos de status HTTP (404, 400…)</td></tr>
+      <tr><td><b>Segurança/transações</b></td><td>WS‑Security, WS‑AtomicTransaction</td><td>HTTPS, OAuth, JWT</td></tr>
+      <tr><td><b>Desempenho</b></td><td>Mensagens maiores, mais processamento</td><td>Mais leve, cache HTTP</td></tr>
+      <tr><td><b>Onde aparece</b></td><td>Bancos, governo (ex.: NF‑e), sistemas legados corporativos</td><td>APIs web e mobile</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- 8 -->
+<section id="arguicao">
+  <div class="num">08</div>
+  <h2>Treino para a arguição</h2>
+  <p class="muted">Clique no cartão para ver a resposta.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Projeto <b>Biblioteca – Web Service SOAP</b> · Java 17+ · JAX‑WS (Metro 4.0) · Para rodar, veja o <code>README.md</code>.</div>
+</footer>
+
+<script>
+// ---------- tema ----------
+(function(){
+  const root=document.documentElement, btn=document.getElementById('themeBtn');
+  let saved=null; try{saved=localStorage.getItem('tema-soap')}catch(e){}
+  if(saved) root.setAttribute('data-theme',saved);
+  btn.addEventListener('click',()=>{
+    const dark = root.getAttribute('data-theme')==='dark' ||
+      (!root.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    const next = dark?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('tema-soap',next)}catch(e){}
+  });
+})();
+
+// ---------- envelope ----------
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function hl(xml){
+  // realce simples de XML
+  return esc(xml)
+    .replace(/(&lt;\/?)([\w:]+)((?:\s[^&]*?)?)(\/?&gt;)/g,(m,a,tag,attrs,b)=>{
+      attrs=attrs.replace(/([\w:]+)=("[^"]*")/g,'<span class="a">$1</span>=<span class="v">$2</span>');
+      return '<span class="t">'+a+tag+'</span>'+attrs+'<span class="t">'+b+'</span>';
+    });
+}
+const MSGS={
+  req:{lbl:'<ns2:cadastrarLivro>',hint:'operação + parâmetros',fault:false,xml:
+`<?xml version='1.0' encoding='UTF-8'?>
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/">
+  <S:Body>
+    <ns2:cadastrarLivro xmlns:ns2="http://biblioteca.furb.br/">
+      <titulo>O Hobbit</titulo>
+      <isbn>978-85-9508-078-8</isbn>
+      <anoPublicacao>1937</anoPublicacao>
+      <quantidadeExemplares>4</quantidadeExemplares>
+    </ns2:cadastrarLivro>
+  </S:Body>
+</S:Envelope>`},
+  res:{lbl:'<ns2:cadastrarLivroResponse>',hint:'retorno da operação',fault:false,xml:
+`<?xml version='1.0' encoding='UTF-8'?>
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/">
+  <S:Body>
+    <ns2:cadastrarLivroResponse xmlns:ns2="http://biblioteca.furb.br/">
+      <livro>
+        <anoPublicacao>1937</anoPublicacao>
+        <id>5</id>
+        <isbn>9788595080788</isbn>
+        <quantidadeExemplares>4</quantidadeExemplares>
+        <titulo>O Hobbit</titulo>
+      </livro>
+    </ns2:cadastrarLivroResponse>
+  </S:Body>
+</S:Envelope>`},
+  fault:{lbl:'',hint:'',fault:true,xml:
+`<?xml version='1.0' encoding='UTF-8'?>
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/">
+  <S:Body>
+    <S:Fault>
+      <faultcode>S:Server</faultcode>
+      <faultstring>Já existe um livro cadastrado com o ISBN 9788595080788.</faultstring>
+    </S:Fault>
+  </S:Body>
+</S:Envelope>`}
+};
+const INFO={
+  envelope:{c:'var(--env)',t:'Envelope',d:'Elemento raiz de toda mensagem SOAP. Define o namespace do SOAP 1.1 (<code>http://schemas.xmlsoap.org/soap/envelope/</code>), que diz ao receptor como interpretar a mensagem. Se o namespace estiver errado, o servidor rejeita a mensagem (erro de versão).'},
+  header:{c:'var(--hdr)',t:'Header (opcional)',d:'Informações extras que não fazem parte dos dados da operação: autenticação (WS‑Security, token), ID de transação, roteamento (WS‑Addressing). Nosso projeto não precisa de header, por isso ele não aparece nas mensagens.'},
+  body:{c:'var(--body)',t:'Body (obrigatório)',d:'Carrega o conteúdo principal: na requisição, a operação chamada e seus parâmetros; na resposta, o retorno; em caso de erro, um elemento <code>Fault</code>.'},
+  payload:{c:'var(--body)',t:'Conteúdo do Body',d:''},
+  fault:{c:'var(--fault)',t:'Fault (erro)',d:'Forma padronizada de devolver erros. Em SOAP 1.1 tem <code>faultcode</code> (<code>Client</code> = erro de quem enviou, <code>Server</code> = erro no processamento), <code>faultstring</code> (mensagem legível) e, opcionalmente, <code>detail</code>. No nosso projeto, as exceções de validação dos <code>set</code>s viram o <code>faultstring</code>. No cliente Java chega como <code>SOAPFaultException</code>.'}
+};
+let curMsg='req', curPart='envelope';
+function payloadText(){
+  return curMsg==='req'
+   ? 'Elemento com o <b>nome da operação</b> (<code>cadastrarLivro</code>) no namespace do serviço (<code>http://biblioteca.furb.br/</code>). Cada filho é um parâmetro, com o nome definido em <code>@WebParam</code>. É o “wrapper” do estilo <i>document/literal wrapped</i>.'
+   : 'Elemento <code>cadastrarLivroResponse</code> com o retorno. O filho <code>&lt;livro&gt;</code> tem esse nome por causa de <code>@WebResult(name = "livro")</code>, e seus campos foram gerados pelo JAXB a partir dos <code>get</code>s de <code>Livro</code>. Repare que o ISBN voltou só com dígitos: foi normalizado no <code>setIsbn</code>.';
+}
+function renderEnv(){
+  const m=MSGS[curMsg];
+  document.getElementById('xmlView').innerHTML=hl(m.xml);
+  document.getElementById('payloadBox').style.display=m.fault?'none':'';
+  document.getElementById('faultBox').style.display=m.fault?'':'none';
+  if(!m.fault){document.getElementById('payloadLbl').textContent=m.lbl;document.getElementById('payloadHint').textContent=m.hint;}
+  if(m.fault && curPart==='payload') curPart='fault';
+  if(!m.fault && curPart==='fault') curPart='payload';
+  document.querySelectorAll('.box').forEach(b=>b.classList.toggle('active',b.dataset.part===curPart));
+  const i=INFO[curPart], info=document.getElementById('envInfo');
+  info.style.setProperty('--c',i.c);
+  info.innerHTML='<h3>'+i.t+'</h3><p style="margin:0">'+(curPart==='payload'?payloadText():i.d)+'</p>';
+}
+document.querySelectorAll('.box').forEach(b=>{
+  const pick=e=>{e.stopPropagation();curPart=b.dataset.part;renderEnv();};
+  b.addEventListener('click',pick);
+  b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e);}});
+});
+document.querySelectorAll('[data-msg]').forEach(btn=>btn.addEventListener('click',()=>{
+  curMsg=btn.dataset.msg;
+  document.querySelectorAll('[data-msg]').forEach(x=>x.setAttribute('aria-pressed',x===btn));
+  curPart = curMsg==='fault'?'fault':'payload';
+  renderEnv();
+}));
+renderEnv();
+
+// ---------- fluxo ----------
+const STEPS=[
+  [0,'O <b>cliente</b> chama <code>livroWS.cadastrarLivro(...)</code> como se fosse um método Java comum. Ele só conhece a interface <code>LivroWebService</code>.'],
+  [1,'O objeto <code>livroWS</code> é um <b>stub (proxy)</b> criado por <code>Service.create(urlDoWsdl, ...)</code> + <code>getPort(...)</code>. Ele leu o WSDL e sabe o endereço e o formato das mensagens. O stub <b>serializa</b> os parâmetros em um envelope SOAP (XML) usando JAXB.'],
+  [2,'O envelope é enviado em um <b>HTTP POST</b> para <code>http://localhost:8080/biblioteca/livros</code> com <code>Content-Type: text/xml</code>.'],
+  [3,'O <b>runtime JAX‑WS</b> (iniciado por <code>Endpoint.publish</code>) recebe o POST, lê o Body, descobre a operação pelo nome do elemento (<code>cadastrarLivro</code>) e <b>desserializa</b> os parâmetros para tipos Java.'],
+  [4,'O runtime invoca <code>LivroWebServiceImpl.cadastrarLivro(titulo, isbn, ano, exemplares)</code>, a implementação do serviço.'],
+  [5,'A implementação cria <code>new Livro(...)</code>. O construtor chama os <b>sets</b>, que validam cada campo. Se algo for inválido, uma exceção é lançada e o runtime devolve um <code>&lt;S:Fault&gt;</code> com HTTP 500.'],
+  [6,'Com o objeto válido, <code>LivroController.inserir(livro)</code> verifica o ISBN único, gera o id e guarda no <code>Map</code>. O <code>Livro</code> retornado volta pelo mesmo caminho: é serializado em <code>cadastrarLivroResponse</code>, enviado na resposta HTTP 200, e o stub o converte de volta em um objeto <code>Livro</code> no cliente.']
+];
+let step=0;
+function renderFlow(){
+  const nodes=document.querySelectorAll('#flow .node');
+  nodes.forEach((n,i)=>{n.classList.toggle('on',i===STEPS[step][0]);n.classList.toggle('done',i<STEPS[step][0]);});
+  document.getElementById('stepText').innerHTML=STEPS[step][1];
+  document.getElementById('stepCount').textContent='Passo '+(step+1)+' de '+STEPS.length;
+  document.getElementById('prevStep').disabled=step===0;
+  document.getElementById('nextStep').disabled=step===STEPS.length-1;
+}
+document.getElementById('nextStep').onclick=()=>{if(step<STEPS.length-1){step++;renderFlow();}};
+document.getElementById('prevStep').onclick=()=>{if(step>0){step--;renderFlow();}};
+renderFlow();
+
+// ---------- flashcards ----------
+const QA=[
+  ['O que significa SOAP e o que ele é?','Simple Object Access Protocol. Um protocolo padronizado (W3C) de troca de mensagens em XML entre sistemas, independente de linguagem e plataforma.'],
+  ['Quais são as partes de uma mensagem SOAP?','Envelope (raiz, obrigatório), Header (opcional: segurança, transação), Body (obrigatório: operação e dados) e Fault (dentro do Body, para erros).'],
+  ['O que é o WSDL e para que serve?','É o contrato do serviço em XML. Descreve tipos (types), mensagens (message), operações (portType), protocolo (binding) e endereço (service/port). O cliente usa para gerar o stub.'],
+  ['Como vocês geraram o WSDL?','Automaticamente pelo JAX‑WS, a partir das anotações (@WebService, @WebMethod…). Ele fica disponível em http://localhost:8080/biblioteca/livros?wsdl quando o Endpoint é publicado.'],
+  ['Diferença entre SEI e SIB?','SEI (Service Endpoint Interface) é a interface com as operações, ex.: LivroWebService. SIB (Service Implementation Bean) é a classe que implementa, ex.: LivroWebServiceImpl, ligada por endpointInterface.'],
+  ['O que acontece quando uma validação falha?','O set lança uma exceção (ex.: CampoObrigatorioException). O JAX‑WS converte em um SOAP Fault com a mensagem no faultstring e HTTP 500. O cliente recebe uma SOAPFaultException.'],
+  ['Por que as classes modelo têm construtor sem parâmetros?','Porque o JAXB precisa instanciar o objeto vazio para converter o XML em objeto (e usa gets/sets para preencher e ler os campos).'],
+  ['Como funciona o relacionamento entre Autor e Livro?','É N:N. Livro tem uma List<Autor>; um mesmo Autor pode estar na lista de vários livros. Operações: adicionarAutorAoLivro, removerAutorDoLivro e listarLivrosDoAutor.'],
+  ['Onde os dados ficam armazenados?','Em memória, em Map<Integer, Autor> e Map<Integer, Livro> dentro das classes controle (singleton), simulando tabelas de um banco. Ao parar o servidor, os dados se perdem.'],
+  ['Document/literal ou RPC? Por quê?','Document/literal (wrapped), o padrão do JAX‑WS e recomendado pelo WS‑I. O Body é um documento XML validável pelo XSD, bom para objetos complexos como Livro com lista de autores.'],
+  ['SOAP × REST: cite três diferenças.','SOAP é protocolo, só XML, contrato WSDL forte, erros via Fault, extensões WS‑*. REST é estilo arquitetural, usa recursos + verbos HTTP, geralmente JSON, erros por status HTTP, mais leve.'],
+  ['Por que precisa da dependência jaxws-rt?','Desde o Java 11 o JAX‑WS foi removido do JDK. A biblioteca jaxws-rt (Eclipse Metro) traz a implementação, com pacotes jakarta.* (Jakarta EE).'],
+  ['Qual o papel do Endpoint.publish?','Sobe um servidor HTTP embutido e publica a implementação do serviço em uma URL, gerando o WSDL automaticamente. Sem precisar de Tomcat/GlassFish.'],
+  ['Como o cliente consome o serviço?','Service.create(URL do WSDL, QName do serviço) e depois getPort(QName da porta, Interface.class). O resultado é um proxy que implementa a interface e faz as chamadas SOAP.']
+];
+const cards=document.getElementById('cards');
+QA.forEach(([q,a],i)=>{
+  const b=document.createElement('button');
+  b.type='button';b.className='flash';b.setAttribute('aria-label','Pergunta '+(i+1)+': '+q);
+  b.innerHTML='<div class="inner"><div class="face front"><span class="muted" style="font-size:.78rem">Pergunta '+(i+1)+'</span><span class="q">'+esc(q)+'</span><small>clique para ver a resposta</small></div><div class="face back"><span>'+esc(a)+'</span><small>clique para voltar</small></div></div>';
+  b.addEventListener('click',()=>b.classList.toggle('flipped'));
+  cards.appendChild(b);
+});
+</script>
+</body>
+</html>
