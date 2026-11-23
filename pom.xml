@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>br.furb</groupId>
+    <artifactId>biblioteca-soap</artifactId>
+    <version>1.0</version>
+    <packaging>jar</packaging>
+    <name>Biblioteca - Web Service SOAP</name>
+
+    <properties>
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Classe executada por padrão em "mvn compile exec:exec" (servidor) -->
+        <exec.mainClass>br.furb.biblioteca.publisher.BibliotecaPublisher</exec.mainClass>
+        <exec.args.cliente></exec.args.cliente>
+    </properties>
+
+    <dependencies>
+        <!-- Implementação de referência do JAX-WS (Jakarta XML Web Services) -->
+        <dependency>
+            <groupId>com.sun.xml.ws</groupId>
+            <artifactId>jaxws-rt</artifactId>
+            <version>4.0.3</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <!-- "mvn compile exec:exec" roda a classe em uma JVM separada -->
+                <configuration>
+                    <executable>java</executable>
+                    <arguments>
+                        <argument>-classpath</argument>
+                        <classpath/>
+                        <argument>${exec.mainClass}</argument>
+                        <argument>${exec.args.cliente}</argument>
+                    </arguments>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
