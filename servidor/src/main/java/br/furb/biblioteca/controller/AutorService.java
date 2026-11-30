@@ -12,18 +12,18 @@ import java.util.Map;
  * Classe controle de Autor: CRUD usando um Map para simular uma tabela do banco.
  * Singleton para que todos os serviços compartilhem os mesmos dados em memória.
  */
-public class AutorController {
+public class AutorService {
 
-    private static final AutorController INSTANCIA = new AutorController();
+    private static final AutorService INSTANCIA = new AutorService();
 
     /** "Tabela" de autores: chave = id, valor = autor. */
     private final Map<Integer, Autor> autores = new LinkedHashMap<>();
     private int proximoId = 1;
 
-    private AutorController() {
+    private AutorService() {
     }
 
-    public static AutorController getInstancia() {
+    public static AutorService getInstancia() {
         return INSTANCIA;
     }
 
@@ -64,7 +64,7 @@ public class AutorController {
     /** Exclui o autor e o remove de todos os livros em que aparecia. */
     public void excluir(int id) {
         buscarPorId(id);
-        LivroController.getInstancia().removerAutorDeTodosOsLivros(id);
+        LivroService.getInstancia().removerAutorDeTodosOsLivros(id);
         autores.remove(id);
     }
 }

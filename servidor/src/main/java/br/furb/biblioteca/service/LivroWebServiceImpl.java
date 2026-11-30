@@ -1,6 +1,6 @@
 package br.furb.biblioteca.service;
 
-import br.furb.biblioteca.controller.LivroController;
+import br.furb.biblioteca.controller.LivroService;
 import br.furb.biblioteca.model.Livro;
 import jakarta.jws.WebService;
 
@@ -15,7 +15,7 @@ import java.util.List;
         targetNamespace = BibliotecaNamespace.NS)
 public class LivroWebServiceImpl implements LivroWebService {
 
-    private final LivroController controller = LivroController.getInstancia();
+    private final LivroService controller = LivroService.getInstancia();
 
     @Override
     public Livro cadastrarLivro(String titulo, int anoPublicacao, int quantidadeExemplares) {

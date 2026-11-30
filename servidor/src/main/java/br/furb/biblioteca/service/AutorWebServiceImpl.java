@@ -1,7 +1,7 @@
 package br.furb.biblioteca.service;
 
-import br.furb.biblioteca.controller.AutorController;
-import br.furb.biblioteca.controller.LivroController;
+import br.furb.biblioteca.controller.AutorService;
+import br.furb.biblioteca.controller.LivroService;
 import br.furb.biblioteca.model.Autor;
 import br.furb.biblioteca.model.Livro;
 import jakarta.jws.WebService;
@@ -19,7 +19,7 @@ import java.util.List;
         targetNamespace = BibliotecaNamespace.NS)
 public class AutorWebServiceImpl implements AutorWebService {
 
-    private final AutorController controller = AutorController.getInstancia();
+    private final AutorService controller = AutorService.getInstancia();
 
     @Override
     public Autor cadastrarAutor(String nome, String nacionalidade, int anoNascimento) {
@@ -51,6 +51,6 @@ public class AutorWebServiceImpl implements AutorWebService {
 
     @Override
     public List<Livro> listarLivrosDoAutor(int idAutor) {
-        return LivroController.getInstancia().listarPorAutor(idAutor);
+        return LivroService.getInstancia().listarPorAutor(idAutor);
     }
 }

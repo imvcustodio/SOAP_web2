@@ -14,18 +14,18 @@ import java.util.Map;
  * Classe controle de Livro: CRUD usando um Map para simular uma tabela do banco,
  * além das operações do relacionamento N:N com Autor.
  */
-public class LivroController {
+public class LivroService {
 
-    private static final LivroController INSTANCIA = new LivroController();
+    private static final LivroService INSTANCIA = new LivroService();
 
     /** "Tabela" de livros: chave = id, valor = livro. */
     private final Map<Integer, Livro> livros = new LinkedHashMap<>();
     private int proximoId = 1;
 
-    private LivroController() {
+    private LivroService() {
     }
 
-    public static LivroController getInstancia() {
+    public static LivroService getInstancia() {
         return INSTANCIA;
     }
 
@@ -51,7 +51,7 @@ public class LivroController {
 
     /** Lista os livros de um determinado autor (lado inverso do N:N). */
     public List<Livro> listarPorAutor(int idAutor) {
-        AutorController.getInstancia().buscarPorId(idAutor);
+        AutorService.getInstancia().buscarPorId(idAutor);
         List<Livro> resultado = new ArrayList<>();
         for (Livro livro : livros.values()) {
             for (Autor autor : livro.getAutores()) {
@@ -82,7 +82,7 @@ public class LivroController {
     // ---------- RELACIONAMENTO N:N ----------
     public Livro adicionarAutor(int idLivro, int idAutor) {
         Livro livro = buscarPorId(idLivro);
-        Autor autor = AutorController.getInstancia().buscarPorId(idAutor);
+        Autor autor = AutorService.getInstancia().buscarPorId(idAutor);
         for (Autor a : livro.getAutores()) {
             if (a.getId() == idAutor) {
                 throw new RegraNegocioException("O autor " + idAutor + " já está vinculado ao livro " + idLivro + ".");
