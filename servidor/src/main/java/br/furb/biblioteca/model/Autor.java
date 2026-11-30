@@ -34,9 +34,6 @@ public class Autor {
     }
 
     public void setId(int id) {
-        if (id <= 0) {
-            throw new ValorInvalidoException("id", "deve ser maior que zero.");
-        }
         this.id = id;
     }
 
