@@ -201,6 +201,26 @@ dl.gloss dd{margin:0;font-size:.94rem}
 
 .callout{border:1px solid var(--line);border-left:4px solid var(--stamp);background:var(--card);border-radius:8px;padding:12px 16px;margin:14px 0;font-size:.94rem}
 .theme-btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:.8rem;flex:none;margin-left:auto}
+
+/* dois projetos */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,170px) minmax(0,1fr);gap:12px;align-items:stretch}
+@media (max-width:820px){.split{grid-template-columns:1fr}}
+.proj{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.proj h4{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.proj h4 span{font-family:var(--f-mono);font-size:.72rem;font-weight:400;color:var(--ink-2)}
+.tree{font-family:var(--f-mono);font-size:.78rem;line-height:1.7;white-space:pre;overflow-x:auto;margin:.6em 0 0;color:var(--ink)}
+.tree .d{color:var(--ink-2)}
+.contract{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;border:2px dashed var(--stamp);border-radius:10px;padding:14px 10px;background:var(--stamp-soft);color:var(--ink)}
+.contract b{font-family:var(--f-display);font-size:1.05rem;color:var(--stamp)}
+.contract small{font-family:var(--f-mono);font-size:.72rem;color:var(--ink-2)}
+.contract .arr{font-family:var(--f-mono);font-size:.74rem;color:var(--stamp)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.rule .rn{font-family:var(--f-mono);font-size:.72rem;color:var(--stamp)}
+.rule h4{margin:.15em 0 .4em}
+.rule p{margin:.3em 0;font-size:.92rem}
+.rule .brk{font-size:.84rem;color:var(--err);border-top:1px dashed var(--line);padding-top:6px;margin-top:8px}
+.phase{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
 </style>
 
@@ -209,12 +229,12 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
     <div>
       <div class="label">Desenvolvimento Web II · Trabalho em equipe</div>
       <h1>Biblioteca SOAP,<br><em>do CRUD ao WSDL</em></h1>
-      <p>Guia completo do projeto: o que é CRUD, como cada camada do código funciona, como os dados viajam em XML
-        entre cliente e servidor, como rodar, testar e o que estudar para a arguição. Tem um simulador que reproduz
+      <p>Guia completo do projeto: o que é CRUD, como o sistema foi dividido em dois projetos (servidor e cliente), as regras
+        que fazem um conversar com o outro por SOAP, como cada camada do código funciona, como rodar, testar e o que estudar para a arguição. Tem um simulador que reproduz
         as regras do nosso Web Service direto no navegador.</p>
       <div class="chips">
         <span class="chip">Java 17+</span><span class="chip">Maven</span><span class="chip">JAX‑WS 4 (Metro)</span>
-        <span class="chip">SOAP 1.1 · document/literal</span><span class="chip">Autor ↔ Livro (N:N)</span>
+        <span class="chip">SOAP 1.1 · document/literal</span><span class="chip">Autor ↔ Livro (N:N)</span><span class="chip">cliente e servidor separados</span><span class="chip">wsimport</span>
       </div>
     </div>
     <div class="catcard" aria-label="Ficha catalográfica do projeto">
@@ -225,7 +245,7 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
       <div class="row"><span>Operações</span><b>13</b></div>
       <div class="row"><span>Persistência</span><b>Map em memória</b></div>
       <div class="row"><span>Endereço</span><b>:8080/biblioteca</b></div>
-      <div class="row" style="margin-bottom:14px"><span>Classes</span><b>15</b></div>
+      <div class="row" style="margin-bottom:14px"><span>Projetos</span><b>servidor + cliente</b></div>
       <div class="hole"></div>
     </div>
   </div>
@@ -235,6 +255,8 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
   <div class="wrap" id="tocWrap">
     <a href="#crud">CRUD</a>
     <a href="#arquitetura">Arquitetura</a>
+    <a href="#projetos">Dois projetos</a>
+    <a href="#conexao">Regras de conexão</a>
     <a href="#codigo">Código</a>
     <a href="#simulador">Simulador</a>
     <a href="#relacao">N:N</a>
@@ -305,38 +327,163 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
     pelo mesmo caminho. Clique numa camada para ver o que ela faz.</p>
 
   <div class="stack" id="layers" style="margin-top:16px">
-    <button type="button" class="layer" data-l="0"><span class="nm">Cliente</span><span>Quem consome o serviço e mostra os resultados</span><span class="pk">cliente/</span></button>
-    <div class="conn">XML SOAP via HTTP POST</div>
-    <button type="button" class="layer" data-l="1"><span class="nm">Publisher</span><span>Sobe o servidor HTTP e publica os serviços</span><span class="pk">publisher/</span></button>
+    <button type="button" class="layer" data-l="0"><span class="nm">Cliente</span><span>Projeto separado que consome o serviço pelos stubs gerados do WSDL</span><span class="pk">cliente/</span></button>
+    <div class="conn">rede · XML SOAP via HTTP POST · fronteira entre os dois projetos</div>
+    <button type="button" class="layer" data-l="1"><span class="nm">Publisher</span><span>Sobe o servidor HTTP e publica os serviços</span><span class="pk">servidor/…/publisher</span></button>
     <div class="conn">entrega a requisição</div>
-    <button type="button" class="layer" data-l="2"><span class="nm">Serviço SOAP</span><span>Define as operações e repassa ao controle</span><span class="pk">service/</span></button>
+    <button type="button" class="layer" data-l="2"><span class="nm">Serviço SOAP</span><span>Define as operações e repassa ao controle</span><span class="pk">servidor/…/service</span></button>
     <div class="conn">chama</div>
-    <button type="button" class="layer" data-l="3"><span class="nm">Controle</span><span>CRUD e regras de negócio sobre o Map</span><span class="pk">controller/</span></button>
+    <button type="button" class="layer" data-l="3"><span class="nm">Controle</span><span>CRUD e regras de negócio sobre o Map</span><span class="pk">servidor/…/controller</span></button>
     <div class="conn">manipula</div>
-    <button type="button" class="layer" data-l="4"><span class="nm">Modelo</span><span>Os dados e a validação de cada campo</span><span class="pk">model/ + exception/</span></button>
+    <button type="button" class="layer" data-l="4"><span class="nm">Modelo</span><span>Os dados e a validação de cada campo</span><span class="pk">servidor/…/model</span></button>
   </div>
   <div class="panel layer-detail" id="layerDetail" aria-live="polite"></div>
 </div></section>
 
+
+<!-- ============ DOIS PROJETOS ============ -->
+<section class="sec" id="projetos"><div class="wrap">
+  <div class="sec-head"><span class="sec-no">03</span><h2>Dois projetos: servidor e cliente</h2></div>
+  <div class="prose">
+    <p>Num sistema real, quem oferece o serviço e quem o consome são <b>programas diferentes</b>, muitas vezes em máquinas,
+      equipes e até linguagens diferentes. Por isso o trabalho tem <b>dois projetos Maven independentes</b>: cada um tem seu
+      <code>pom.xml</code>, compila sozinho e roda num processo próprio.</p>
+    <p>O cliente <b>não importa nenhuma classe do servidor</b>. O que os dois compartilham é só o <b>contrato WSDL</b>.</p>
+  </div>
+  <div class="split" style="margin-top:18px">
+    <div class="proj">
+      <h4>servidor/ <span>biblioteca-soap-servidor</span></h4>
+      <p class="muted" style="margin:.2em 0 0;font-size:.9rem">Regras, dados e publicação do Web Service.</p>
+<div class="tree">servidor/
+├── pom.xml            <span class="d">jaxws-rt</span>
+└── src/main/java/br/furb/biblioteca/
+    ├── model/         <span class="d">Autor, Livro</span>
+    ├── exception/     <span class="d">4 exceções</span>
+    ├── controller/    <span class="d">CRUD em Map</span>
+    ├── service/       <span class="d">SEI + Impl</span>
+    └── publisher/     <span class="d">Endpoint</span></div>
+    </div>
+    <div class="contract">
+      <span class="arr">publica ↓</span>
+      <b>Contrato WSDL</b>
+      <small>autores.wsdl + .xsd<br>livros.wsdl + .xsd</small>
+      <span class="arr">↓ wsimport gera</span>
+    </div>
+    <div class="proj">
+      <h4>cliente/ <span>biblioteca-soap-cliente</span></h4>
+      <p class="muted" style="margin:.2em 0 0;font-size:.9rem">Consome o serviço; não conhece o código do servidor.</p>
+<div class="tree">cliente/
+├── pom.xml            <span class="d">jaxws-maven-plugin</span>
+├── atualizar-wsdl.sh  <span class="d">baixa contrato novo</span>
+└── src/main/
+    ├── resources/wsdl/ <span class="d">o contrato</span>
+    └── java/…/cliente/
+        ├── ConexaoSoap
+        ├── BibliotecaCliente
+        ├── ConsoleBiblioteca
+        └── Formatador
+<span class="d">target/generated-sources/wsimport/</span>
+<span class="d">  …/ws/autor  …/ws/livro  (gerado)</span></div>
+    </div>
+  </div>
+
+  <h3>Do servidor para o cliente: quem vira o quê</h3>
+  <p class="prose muted">Cada anotação do servidor aparece no WSDL e, a partir dele, vira uma classe ou método gerado no cliente.</p>
+  <div class="tw"><table>
+    <thead><tr><th>No servidor (Java)</th><th>No WSDL / XSD</th><th>No cliente (gerado pelo wsimport)</th></tr></thead>
+    <tbody>
+      <tr><td><code>interface LivroWebService</code> (SEI)</td><td><code>&lt;portType name="LivroWebService"&gt;</code></td><td><code>interface ws.livro.LivroWebService</code></td></tr>
+      <tr><td><code>serviceName = "LivroService"</code></td><td><code>&lt;service name="LivroService"&gt;</code></td><td><code>class LivroService extends Service</code></td></tr>
+      <tr><td><code>portName = "LivroPort"</code></td><td><code>&lt;port name="LivroPort"&gt;</code></td><td>método <code>getLivroPort()</code></td></tr>
+      <tr><td><code>@WebMethod cadastrarLivro</code></td><td><code>&lt;operation name="cadastrarLivro"&gt;</code></td><td>método <code>cadastrarLivro(...)</code> + classes <code>CadastrarLivro</code>/<code>CadastrarLivroResponse</code></td></tr>
+      <tr><td><code>@WebParam(name = "titulo")</code></td><td><code>&lt;xs:element name="titulo"&gt;</code></td><td>parâmetro <code>String titulo</code></td></tr>
+      <tr><td><code>model.Livro</code> (com validação)</td><td><code>&lt;xs:complexType name="livro"&gt;</code></td><td><code>ws.livro.Livro</code> (só dados, sem validação)</td></tr>
+      <tr><td><code>targetNamespace = "http://biblioteca.furb.br/"</code></td><td><code>targetNamespace</code></td><td><code>package-info.java</code> com o mesmo namespace</td></tr>
+      <tr><td><code>Endpoint.publish(".../livros")</code></td><td><code>&lt;soap:address location="…/livros"/&gt;</code></td><td><code>BindingProvider.ENDPOINT_ADDRESS_PROPERTY</code></td></tr>
+      <tr><td><code>throw new ValorInvalidoException(...)</code></td><td><code>&lt;S:Fault&gt;</code> na resposta</td><td><code>SOAPFaultException</code></td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout">Por que existem <code>ws.autor.Livro</code> e <code>ws.livro.Livro</code>? Cada WSDL descreve os tipos que usa, e o
+    wsimport gera um pacote por WSDL. O serviço de autores também devolve livros (<code>listarLivrosDoAutor</code>), então os dois
+    pacotes têm suas versões de <code>Autor</code> e <code>Livro</code>. Têm os mesmos campos; só o pacote muda.</div>
+</div></section>
+
+<!-- ============ REGRAS DE CONEXÃO ============ -->
+<section class="sec" id="conexao"><div class="wrap">
+  <div class="sec-head"><span class="sec-no">04</span><h2>Regras de conexão com o SOAP</h2></div>
+  <p class="prose">Para o cliente conversar com o servidor, os dois lados têm que concordar em tudo que está no contrato.
+    Cada cartão diz a regra, onde ela aparece nos dois projetos e o que acontece se ela for quebrada.</p>
+  <div class="rules" style="margin-top:16px">
+    <div class="rule"><div class="rn">REGRA 1</div><h4>O WSDL é a única coisa compartilhada</h4>
+      <p>O servidor gera o WSDL a partir das anotações. O cliente guarda uma cópia em <code>src/main/resources/wsdl</code> e gera seu código a partir dela.</p>
+      <div class="brk">Se o cliente copiasse as classes do servidor, qualquer mudança interna quebraria o cliente, e um cliente em outra linguagem nem seria possível.</div></div>
+    <div class="rule"><div class="rn">REGRA 2</div><h4>Mesmo namespace</h4>
+      <p>Servidor: <code>targetNamespace = "http://biblioteca.furb.br/"</code>. Cliente: o namespace vem do WSDL e fica no <code>package-info</code> gerado. Toda mensagem leva <code>xmlns:ns2="http://biblioteca.furb.br/"</code>.</p>
+      <div class="brk">Namespace diferente: o servidor não reconhece a operação e devolve Fault (“Cannot find dispatch method”).</div></div>
+    <div class="rule"><div class="rn">REGRA 3</div><h4>Mesmos nomes de operação e parâmetro</h4>
+      <p>O nome do elemento no Body (<code>&lt;ns2:cadastrarLivro&gt;</code>) diz qual método chamar; os filhos (<code>&lt;titulo&gt;</code>…) são os parâmetros, nomeados por <code>@WebParam</code>.</p>
+      <div class="brk">Renomeou no servidor sem atualizar o cliente: a operação não é encontrada, ou o parâmetro chega vazio (<code>null</code>/<code>0</code>) e cai na validação.</div></div>
+    <div class="rule"><div class="rn">REGRA 4</div><h4>O endereço certo (endpoint)</h4>
+      <p>Servidor publica em <code>http://localhost:8080/biblioteca/livros</code>. Cliente aponta para lá com <code>BindingProvider.ENDPOINT_ADDRESS_PROPERTY</code> (padrão em <code>ConexaoSoap</code>, troque com <code>-Dservidor.url=…</code>).</p>
+      <div class="brk">Servidor desligado ou URL errada: <code>ConnectException</code> / HTTP 404. O cliente mostra “Não foi possível falar com o servidor”.</div></div>
+    <div class="rule"><div class="rn">REGRA 5</div><h4>Mesmo estilo: document/literal wrapped</h4>
+      <p>Servidor: <code>@SOAPBinding(DOCUMENT, LITERAL)</code>. WSDL: <code>&lt;soap:binding style="document"&gt;</code> e <code>use="literal"</code>. Cliente: o wsimport gera <code>@RequestWrapper</code>/<code>@ResponseWrapper</code>.</p>
+      <div class="brk">Estilos diferentes produzem XML com formato diferente, e o outro lado não consegue ler a mensagem.</div></div>
+    <div class="rule"><div class="rn">REGRA 6</div><h4>Tipos descritos no XSD</h4>
+      <p><code>Livro</code> e <code>Autor</code> viram <code>complexType</code>. O cliente recebe classes só com dados: <b>quem valida é o servidor</b>. O cliente apenas mostra a mensagem do Fault.</p>
+      <div class="brk">Campo novo no servidor sem atualizar o cliente: o cliente ignora o campo. Campo removido: o cliente recebe valor vazio.</div></div>
+    <div class="rule"><div class="rn">REGRA 7</div><h4>Transporte: HTTP POST com XML</h4>
+      <p>Toda chamada é um <code>POST</code> com <code>Content-Type: text/xml; charset=utf-8</code> e cabeçalho <code>SOAPAction: ""</code>. Resposta: HTTP 200 com o resultado ou HTTP 500 com Fault.</p>
+      <div class="brk">GET na URL do serviço não executa operação; só <code>?wsdl</code> e <code>?xsd=1</code> respondem a GET.</div></div>
+    <div class="rule"><div class="rn">REGRA 8</div><h4>Erros viajam como SOAP Fault</h4>
+      <p>Exceção no servidor → JAX‑WS monta <code>&lt;S:Fault&gt;</code> com a mensagem em <code>&lt;faultstring&gt;</code> → stub do cliente lança <code>SOAPFaultException</code>.</p>
+      <div class="brk">Cliente que não trata a exceção encerra com stack trace; por isso o console usa <code>executar(...)</code> com try/catch.</div></div>
+    <div class="rule"><div class="rn">REGRA 9</div><h4>Ordem de execução</h4>
+      <p>Gerar o código do cliente <b>não precisa</b> do servidor no ar (usa o WSDL local). Já <b>chamar</b> as operações precisa: suba o servidor antes de rodar o cliente.</p>
+      <div class="brk">Cliente antes do servidor: erro de conexão na primeira chamada.</div></div>
+    <div class="rule"><div class="rn">REGRA 10</div><h4>Mudou o servidor? Atualize o contrato</h4>
+      <p>Com o servidor rodando: <code>cd cliente</code>, <code>./atualizar-wsdl.sh</code> e <code>mvn clean compile</code>. O wsimport gera as classes de novo e o compilador aponta o que precisa mudar no cliente.</p>
+      <div class="brk">Foi o que aconteceu quando a equipe tirou o ISBN do livro: o WSDL mudou e o cliente precisou ser regenerado.</div></div>
+  </div>
+
+  <h3>Os dois momentos da conexão</h3>
+  <div class="phase">
+    <div class="panel"><div class="label">No build (mvn compile do cliente)</div>
+      <ol class="steps" style="margin-top:10px">
+        <li><div>Maven entra na fase <code>generate-sources</code>.</div></li>
+        <li><div>O <code>jaxws-maven-plugin</code> roda o <code>wsimport</code> em <code>autores.wsdl</code> e <code>livros.wsdl</code>.</div></li>
+        <li><div>Classes Java são escritas em <code>target/generated-sources/wsimport</code>.</div></li>
+        <li><div>O compilador compila essas classes junto com <code>ConexaoSoap</code>, <code>BibliotecaCliente</code> e <code>ConsoleBiblioteca</code>.</div></li>
+      </ol></div>
+    <div class="panel"><div class="label">Na execução (cada chamada)</div>
+      <ol class="steps" style="margin-top:10px">
+        <li><div><code>new LivroService().getLivroPort()</code> cria o stub e <code>ConexaoSoap</code> define o endereço.</div></li>
+        <li><div><code>livroWS.cadastrarLivro("O Hobbit", 1937, 4)</code>: o stub monta o envelope XML via JAXB.</div></li>
+        <li><div><code>HTTP POST</code> para <code>/biblioteca/livros</code>; o servidor executa Impl → modelo → controller.</div></li>
+        <li><div>Resposta XML volta e o stub a converte num objeto <code>ws.livro.Livro</code>, ou lança <code>SOAPFaultException</code>.</div></li>
+      </ol></div>
+  </div>
+</div></section>
+
 <!-- ============ CÓDIGO ============ -->
 <section class="sec" id="codigo"><div class="wrap">
-  <div class="sec-head"><span class="sec-no">03</span><h2>O código, arquivo por arquivo</h2></div>
-  <p class="prose">Os trechos abaixo são do próprio projeto (resumidos onde indicado). Siga a ordem das abas: é a ordem em
-    que o projeto foi construído e a ordem dos commits no GitHub.</p>
+  <div class="sec-head"><span class="sec-no">05</span><h2>O código, arquivo por arquivo</h2></div>
+  <p class="prose">Os trechos abaixo são do próprio projeto (resumidos onde indicado). As primeiras abas são do <b>servidor</b>;
+    a partir de <code>cliente/pom.xml</code> são do <b>cliente</b>, incluindo um resumo do código que o wsimport gera.</p>
   <div class="tabs" role="tablist" id="fileTabs"></div>
   <div id="filePanel" role="tabpanel"></div>
 </div></section>
 
 <!-- ============ SIMULADOR ============ -->
 <section class="sec" id="simulador"><div class="wrap">
-  <div class="sec-head"><span class="sec-no">04</span><h2>Simulador do Web Service</h2></div>
+  <div class="sec-head"><span class="sec-no">06</span><h2>Simulador do Web Service</h2></div>
   <div class="prose">
-    <p>Este simulador reproduz no navegador as <b>mesmas regras</b> do projeto Java: validações dos sets, ISBN único,
-      vínculo N:N, exclusão em cascata do autor. Ele começa com os mesmos dados iniciais do <code>BibliotecaPublisher</code>.
+    <p>Este simulador reproduz no navegador as <b>mesmas regras</b> do projeto Java: validações dos sets,
+      vínculo N:N sem duplicar autor, exclusão em cascata do autor. Ele começa com os mesmos dados iniciais do <code>BibliotecaPublisher</code>.
       Escolha uma operação, preencha e execute. Você vê o envelope SOAP enviado, a resposta (ou o <code>Fault</code>),
       o caminho das chamadas Java e o estado dos <code>Map</code>s.</p>
   </div>
-  <div class="callout">Ele não se conecta ao servidor real. Para os prints da entrega, rode o projeto Java (seção 08).</div>
+  <div class="callout">Ele não se conecta ao servidor real. Para os prints da entrega, rode os projetos Java (veja “Executar”).</div>
 
   <div class="sim">
     <form class="panel" id="simForm" autocomplete="off">
@@ -374,7 +521,7 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
 
 <!-- ============ N:N ============ -->
 <section class="sec" id="relacao"><div class="wrap">
-  <div class="sec-head"><span class="sec-no">05</span><h2>O relacionamento N:N</h2></div>
+  <div class="sec-head"><span class="sec-no">07</span><h2>O relacionamento N:N</h2></div>
   <div class="prose">
     <p><b>N:N</b> (muitos para muitos): um livro pode ter <b>vários autores</b> e um autor pode ter <b>vários livros</b>.
       Num banco relacional isso exigiria uma tabela intermediária (<code>livro_autor</code>). Em objetos, resolvemos com uma
@@ -413,14 +560,14 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
 
 <!-- ============ VALIDAÇÕES ============ -->
 <section class="sec" id="validacoes"><div class="wrap">
-  <div class="sec-head"><span class="sec-no">06</span><h2>Validações e exceções</h2></div>
+  <div class="sec-head"><span class="sec-no">08</span><h2>Validações e exceções</h2></div>
   <p class="prose">O enunciado pede validação de <b>todos os campos nos métodos set</b>, com exceções adequadas. Criamos quatro
     exceções, cada uma para um tipo de erro:</p>
   <div class="grid g4" style="margin:14px 0 18px">
     <div class="panel"><h4>CampoObrigatorio</h4><p class="muted" style="margin-bottom:0">Campo nulo ou em branco.</p></div>
     <div class="panel"><h4>ValorInvalido</h4><p class="muted" style="margin-bottom:0">Formato ou intervalo errado.</p></div>
     <div class="panel"><h4>RegistroNaoEncontrado</h4><p class="muted" style="margin-bottom:0">id que não existe no Map.</p></div>
-    <div class="panel"><h4>RegraNegocio</h4><p class="muted" style="margin-bottom:0">ISBN repetido, autor já vinculado.</p></div>
+    <div class="panel"><h4>RegraNegocio</h4><p class="muted" style="margin-bottom:0">Autor já vinculado ou não vinculado ao livro.</p></div>
   </div>
   <div class="tw"><table>
     <thead><tr><th>Classe</th><th>Campo</th><th>Regra</th><th>Exemplo inválido</th><th>Exceção</th></tr></thead>
@@ -429,7 +576,6 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
       <tr><td>Autor</td><td>nacionalidade</td><td>obrigatória; 3 a 50 caracteres</td><td><code>""</code></td><td>CampoObrigatorio / ValorInvalido</td></tr>
       <tr><td>Autor</td><td>anoNascimento</td><td>de 1000 até o ano atual</td><td class="num"><code>3000</code></td><td>ValorInvalido</td></tr>
       <tr><td>Livro</td><td>titulo</td><td>obrigatório; até 150 caracteres</td><td><code>"   "</code></td><td>CampoObrigatorio / ValorInvalido</td></tr>
-      <tr><td>Livro</td><td>isbn</td><td>obrigatório; 10 ou 13 dígitos (hífens aceitos, guardado só com dígitos); único</td><td><code>"123"</code></td><td>CampoObrigatorio / ValorInvalido / RegraNegocio</td></tr>
       <tr><td>Livro</td><td>anoPublicacao</td><td>de 1450 (prensa de Gutenberg) até o ano atual</td><td class="num"><code>1200</code></td><td>ValorInvalido</td></tr>
       <tr><td>Livro</td><td>quantidadeExemplares</td><td>não pode ser negativa</td><td class="num"><code>-5</code></td><td>ValorInvalido</td></tr>
       <tr><td>Livro</td><td>autores</td><td>lista não pode ser nula</td><td><code>null</code></td><td>CampoObrigatorio</td></tr>
@@ -450,7 +596,7 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
 
 <!-- ============ SOAP ============ -->
 <section class="sec" id="soap"><div class="wrap">
-  <div class="sec-head"><span class="sec-no">07</span><h2>SOAP em uma página</h2></div>
+  <div class="sec-head"><span class="sec-no">09</span><h2>SOAP em uma página</h2></div>
   <div class="grid g2">
     <div class="panel">
       <h4>Protocolo e mensagem</h4>
@@ -487,25 +633,31 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
 
 <!-- ============ EXECUTAR ============ -->
 <section class="sec" id="executar"><div class="wrap">
-  <div class="sec-head"><span class="sec-no">08</span><h2>Como rodar e tirar os prints</h2></div>
+  <div class="sec-head"><span class="sec-no">10</span><h2>Como rodar e tirar os prints</h2></div>
   <ol class="steps">
     <li><div><b>Pré‑requisitos:</b> JDK 17 ou mais novo e Maven. Confira com <code>java -version</code> e <code>mvn -v</code>.</div></li>
     <li><div><b>Clonar o repositório</b>
       <div class="copy" style="margin-top:8px"><pre class="code">git clone https://github.com/imvcustodio/SOAP_web2.git
 cd SOAP_web2</pre><button type="button">Copiar</button></div></div></li>
-    <li><div><b>Publicar o Web Service</b> (terminal 1, deixe aberto). Print: <code>servidor.png</code>.
-      <div class="copy" style="margin-top:8px"><pre class="code">mvn compile exec:exec</pre><button type="button">Copiar</button></div></div></li>
+    <li><div><b>Subir o servidor</b> (terminal 1, deixe aberto). Print: <code>servidor.png</code>.
+      <div class="copy" style="margin-top:8px"><pre class="code">cd servidor
+mvn compile exec:exec</pre><button type="button">Copiar</button></div></div></li>
     <li><div><b>Abrir os WSDLs</b> no navegador. Prints: <code>wsdl-autores.png</code>, <code>wsdl-livros.png</code>.<br>
       <code>http://localhost:8080/biblioteca/autores?wsdl</code><br><code>http://localhost:8080/biblioteca/livros?wsdl</code></div></li>
-    <li><div><b>Rodar o cliente</b> (terminal 2). Print: <code>cliente.png</code>.
-      <div class="copy" style="margin-top:8px"><pre class="code">mvn exec:exec -Dexec.mainClass=br.furb.biblioteca.cliente.BibliotecaCliente</pre><button type="button">Copiar</button></div></div></li>
-    <li><div><b>(Opcional) Ver os envelopes XML</b>. Print: <code>cliente-xml.png</code>.
-      <div class="copy" style="margin-top:8px"><pre class="code">mvn exec:exec -Dexec.mainClass=br.furb.biblioteca.cliente.BibliotecaCliente -Dexec.args.cliente=--xml</pre><button type="button">Copiar</button></div></div></li>
+    <li><div><b>Rodar o teste automático do cliente</b> (terminal 2). O primeiro <code>compile</code> já roda o wsimport. Print: <code>cliente.png</code>.
+      <div class="copy" style="margin-top:8px"><pre class="code">cd cliente
+mvn compile exec:exec</pre><button type="button">Copiar</button></div></div></li>
+    <li><div><b>Ver os envelopes XML</b> (opcional). Print: <code>cliente-xml.png</code>.
+      <div class="copy" style="margin-top:8px"><pre class="code">mvn exec:exec -Dcliente.args=xml</pre><button type="button">Copiar</button></div></div></li>
+    <li><div><b>Menu interativo</b> (opcional). Print: <code>console.png</code>.
+      <div class="copy" style="margin-top:8px"><pre class="code">mvn exec:exec -Dexec.mainClass=br.furb.biblioteca.cliente.ConsoleBiblioteca</pre><button type="button">Copiar</button></div></div></li>
     <li><div><b>Salvar os prints</b> em <code>prints/</code> e enviar ao GitHub:
       <div class="copy" style="margin-top:8px"><pre class="code">git add prints
 git commit -m "Prints do WSDL e dos testes do Web Service"
 git push</pre><button type="button">Copiar</button></div></div></li>
   </ol>
+  <div class="callout">Na IDE, abra <code>servidor/</code> e <code>cliente/</code> como <b>dois projetos Maven</b>. No cliente, rode
+    <code>mvn compile</code> (ou “Generate Sources”) uma vez para a IDE enxergar as classes do pacote <code>ws</code>.</div>
 
   <h3>O que o cliente testa</h3>
   <div class="grid g2">
@@ -513,8 +665,8 @@ git push</pre><button type="button">Copiar</button></div></div></li>
       <p class="muted" style="margin-bottom:0">Cadastra 3 autores → busca e lista → atualiza → cadastra 2 livros → vincula autores (um livro com 2 autores) →
         lista livros de um autor → busca e lista livros → atualiza livro → desvincula autor → exclui livro e autor → limpa o que criou.</p></div>
     <div class="panel"><h4>10 erros esperados</h4>
-      <p class="muted" style="margin-bottom:0">Nome em branco, ano no futuro, nacionalidade nula, título em branco, ISBN inválido, ISBN duplicado,
-        exemplares negativos, livro inexistente, autor inexistente, autor já vinculado. Cada um imprime <code>[OK] … SOAP Fault: mensagem</code>.</p></div>
+      <p class="muted" style="margin-bottom:0">Nome em branco, ano no futuro, nacionalidade nula, título em branco, ano de publicação inválido,
+        exemplares negativos, livro inexistente, autor inexistente, autor já vinculado, vincular autor inexistente. Cada um imprime <code>[OK] … SOAP Fault: mensagem</code>.</p></div>
   </div>
 
   <h3>Histórico no GitHub</h3>
@@ -527,17 +679,22 @@ git push</pre><button type="button">Copiar</button></div></div></li>
     <div><code>b77ec93</code> Aplicação cliente para testar o CRUD e as validações</div>
     <div><code>3ce9dc0</code> Material explicativo dos conceitos de SOAP</div>
     <div><code>b8b5d6b</code> README com instruções de execução</div>
+    <div><code>2cedc87</code> Guia completo com conceitos de CRUD, simulador e quiz</div>
+    <div><code>4f21109</code> Cliente console (menu interativo) e remoção do ISBN</div>
+    <div><code>103ad14</code> Separação em projetos servidor e cliente; stubs gerados com wsimport</div>
   </div>
 </div></section>
 
 <!-- ============ PROBLEMAS ============ -->
 <section class="sec" id="problemas"><div class="wrap">
-  <div class="sec-head"><span class="sec-no">09</span><h2>Problemas comuns</h2></div>
+  <div class="sec-head"><span class="sec-no">11</span><h2>Problemas comuns</h2></div>
   <div class="tw"><table>
     <thead><tr><th>Sintoma</th><th>Causa</th><th>Solução</th></tr></thead>
     <tbody>
       <tr><td><code>BindException: Address already in use</code></td><td>Já existe um servidor na porta 8080 (outra execução esquecida).</td><td>Feche o outro terminal (Ctrl+C) ou rode <code>lsof -i :8080</code> e encerre o processo.</td></tr>
-      <tr><td>Cliente: <code>Connection refused</code></td><td>O servidor não está rodando.</td><td>Rode o passo 3 antes do cliente e espere a mensagem “publicado”.</td></tr>
+            <tr><td><code>package br.furb.biblioteca.cliente.ws… does not exist</code></td><td>As classes do wsimport ainda não foram geradas.</td><td>Rode <code>mvn compile</code> dentro de <code>cliente/</code> (ou “Generate Sources” na IDE).</td></tr>
+      <tr><td>Cliente recebe valores vazios ou “Cannot find dispatch method”</td><td>O contrato do servidor mudou e o cliente está com o WSDL antigo.</td><td>Servidor rodando: <code>./atualizar-wsdl.sh</code> e <code>mvn clean compile</code> no cliente.</td></tr>
+      <tr><td>“Não foi possível falar com o servidor”</td><td>Servidor desligado ou URL errada.</td><td>Suba o servidor; para outra máquina use <code>-Dservidor.url=http://IP:8080/biblioteca</code>.</td></tr>
       <tr><td>Erros chegam como HTTP 500 sem mensagem</td><td>Rodou com <code>exec:java</code>: dentro da JVM do Maven o JAXB não é achado ao montar o Fault.</td><td>Use <code>exec:exec</code> (JVM separada) ou rode pela IDE.</td></tr>
       <tr><td><code>package jakarta.jws does not exist</code></td><td>Dependências não baixadas ou projeto aberto sem Maven.</td><td>Importe como projeto Maven na IDE; rode <code>mvn compile</code> com internet.</td></tr>
       <tr><td>Aviso <code>sun.misc.Unsafe … deprecated</code></td><td>A biblioteca JAX‑WS usa uma API antiga do JDK.</td><td>Só um aviso, pode ignorar.</td></tr>
@@ -548,7 +705,7 @@ git push</pre><button type="button">Copiar</button></div></div></li>
 
 <!-- ============ QUIZ ============ -->
 <section class="sec" id="quiz"><div class="wrap">
-  <div class="sec-head"><span class="sec-no">10</span><h2>Quiz para a arguição</h2></div>
+  <div class="sec-head"><span class="sec-no">12</span><h2>Quiz para a arguição</h2></div>
   <p class="prose">Perguntas no estilo do que a professora pode perguntar. Clique numa alternativa para ver a explicação.</p>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 14px">
     <span class="score" id="score">0 de 0 respondidas</span>
@@ -559,7 +716,7 @@ git push</pre><button type="button">Copiar</button></div></div></li>
 
 <!-- ============ GLOSSÁRIO ============ -->
 <section class="sec" id="glossario"><div class="wrap">
-  <div class="sec-head"><span class="sec-no">11</span><h2>Glossário</h2></div>
+  <div class="sec-head"><span class="sec-no">13</span><h2>Glossário</h2></div>
   <dl class="gloss">
     <dt>CRUD</dt><dd>Create, Read, Update, Delete: as quatro operações básicas sobre dados.</dd>
     <dt>Web Service</dt><dd>Software que oferece funções a outros sistemas pela rede, usando padrões abertos (HTTP, XML).</dd>
@@ -573,11 +730,14 @@ git push</pre><button type="button">Copiar</button></div></div></li>
     <dt>JAXB</dt><dd>Jakarta XML Binding: converte objetos Java em XML e vice‑versa.</dd>
     <dt>SEI</dt><dd>Service Endpoint Interface: a interface Java com as operações (<code>LivroWebService</code>).</dd>
     <dt>SIB</dt><dd>Service Implementation Bean: a classe que implementa a SEI (<code>LivroWebServiceImpl</code>).</dd>
-    <dt>Stub / Proxy</dt><dd>Objeto no cliente que implementa a SEI e transforma chamadas Java em mensagens SOAP.</dd>
+    <dt>Stub / Proxy</dt><dd>Objeto no cliente que implementa a interface gerada e transforma chamadas Java em mensagens SOAP.</dd>
     <dt>Endpoint</dt><dd>Endereço onde o serviço recebe mensagens (<code>http://localhost:8080/biblioteca/livros</code>).</dd>
     <dt>Namespace</dt><dd>Identificador (URI) que evita conflito de nomes no XML: <code>http://biblioteca.furb.br/</code>.</dd>
     <dt>QName</dt><dd>Nome qualificado = namespace + nome local; usado no cliente para achar serviço e porta.</dd>
     <dt>document/literal</dt><dd>Estilo em que o Body leva um documento XML validável pelo XSD; padrão do JAX‑WS.</dd>
+    <dt>wsimport</dt><dd>Ferramenta do JAX‑WS que lê um WSDL e gera as classes Java do cliente (Service, interface do port, tipos).</dd>
+    <dt>Contrato</dt><dd>O WSDL + XSD: tudo que cliente e servidor precisam combinar para conversar.</dd>
+    <dt>BindingProvider</dt><dd>Interface que todo stub implementa; permite configurar o endereço (endpoint) e outras opções da chamada.</dd>
     <dt>Singleton</dt><dd>Padrão de projeto que garante uma única instância de uma classe (nossos controllers).</dd>
     <dt>Maven</dt><dd>Ferramenta de build que baixa dependências e compila o projeto a partir do <code>pom.xml</code>.</dd>
   </dl>
@@ -634,24 +794,27 @@ function hlJava(src){
 
 /* ---------- camadas ---------- */
 const LAYERS=[
- {t:"Cliente — BibliotecaCliente",d:"Aplicação de teste. Lê o WSDL com <code>Service.create(url, QName)</code>, pega um <b>stub</b> com <code>getPort(...)</code> e chama os métodos como se fossem locais. Executa todo o CRUD, o relacionamento N:N e 10 casos de erro, capturando <code>SOAPFaultException</code>. Com <code>--xml</code>, imprime os envelopes trocados.",f:"cliente/BibliotecaCliente.java"},
- {t:"Publisher — BibliotecaPublisher",d:"Carrega dados iniciais (2 autores, 2 livros), cria os endpoints com <code>Endpoint.create(impl)</code>, define um executor de <b>uma thread</b> (as requisições são atendidas em ordem, porque <code>HashMap</code> não é thread‑safe) e publica em <code>/biblioteca/autores</code> e <code>/biblioteca/livros</code>. O WSDL é gerado nesse momento.",f:"publisher/BibliotecaPublisher.java"},
- {t:"Serviço SOAP — SEI + Impl",d:"A <b>interface</b> (<code>LivroWebService</code>) define as operações com <code>@WebMethod</code> e nomeia parâmetros com <code>@WebParam</code>; vira o <code>portType</code> do WSDL. A <b>implementação</b> (<code>LivroWebServiceImpl</code>) constrói o objeto modelo a partir dos parâmetros (o que dispara as validações) e chama o controller. Não tem regra de negócio própria.",f:"service/*.java"},
- {t:"Controle — AutorController / LivroController",d:"Faz o <b>CRUD</b> sobre um <code>LinkedHashMap&lt;Integer, …&gt;</code> que simula a tabela. Gera ids, lança <code>RegistroNaoEncontradoException</code> quando o id não existe e aplica as <b>regras de negócio</b>: ISBN único, não vincular o mesmo autor duas vezes, remover o autor dos livros ao excluí‑lo.",f:"controller/*.java"},
- {t:"Modelo — Autor / Livro (+ exceções)",d:"Classes com os atributos, construtor vazio (exigido pelo JAXB), construtor completo e getters/setters. <b>Todo set valida</b> o valor e lança <code>CampoObrigatorioException</code> ou <code>ValorInvalidoException</code>. <code>Livro</code> tem <code>List&lt;Autor&gt; autores</code>, que implementa o N:N.",f:"model/*.java · exception/*.java"}
+ {t:"Cliente — projeto cliente/ (separado)",d:"Projeto Maven próprio, que <b>não importa nenhuma classe do servidor</b>. O <code>wsimport</code> lê o WSDL e gera os stubs (<code>LivroService</code>, <code>LivroWebService</code>, <code>Livro</code>…). <code>ConexaoSoap</code> cria os ports e aponta para o endereço do servidor; <code>BibliotecaCliente</code> roda o teste automático e <code>ConsoleBiblioteca</code> oferece um menu interativo. Erros chegam como <code>SOAPFaultException</code>.",f:"cliente/src/main/java/br/furb/biblioteca/cliente/"},
+ {t:"Publisher — BibliotecaPublisher",d:"Primeira peça do projeto servidor. Carrega dados iniciais (2 autores, 2 livros), cria os endpoints com <code>Endpoint.create(impl)</code>, define um executor de <b>uma thread</b> (as requisições são atendidas em ordem, porque <code>HashMap</code> não é thread‑safe) e publica em <code>/biblioteca/autores</code> e <code>/biblioteca/livros</code>. O WSDL é gerado nesse momento.",f:"servidor/src/main/java/br/furb/biblioteca/publisher/"},
+ {t:"Serviço SOAP — SEI + Impl",d:"A <b>interface</b> (<code>LivroWebService</code>) define as operações com <code>@WebMethod</code> e nomeia parâmetros com <code>@WebParam</code>; vira o <code>portType</code> do WSDL. A <b>implementação</b> (<code>LivroWebServiceImpl</code>) constrói o objeto modelo a partir dos parâmetros (o que dispara as validações) e chama o controller. Não tem regra de negócio própria.",f:"servidor/src/main/java/br/furb/biblioteca/service/"},
+ {t:"Controle — AutorController / LivroController",d:"Faz o <b>CRUD</b> sobre um <code>LinkedHashMap&lt;Integer, …&gt;</code> que simula a tabela. Gera ids, lança <code>RegistroNaoEncontradoException</code> quando o id não existe e aplica as <b>regras de negócio</b>: não vincular o mesmo autor duas vezes, não remover autor que não está no livro, remover o autor de todos os livros ao excluí‑lo.",f:"servidor/src/main/java/br/furb/biblioteca/controller/"},
+ {t:"Modelo — Autor / Livro (+ exceções)",d:"Classes com os atributos, construtor vazio (exigido pelo JAXB), construtor completo e getters/setters. <b>Todo set valida</b> o valor e lança <code>CampoObrigatorioException</code> ou <code>ValorInvalidoException</code>. <code>Livro</code> tem <code>List&lt;Autor&gt; autores</code>, que implementa o N:N.",f:"servidor/src/main/java/br/furb/biblioteca/model/ · exception/"}
 ];
 function showLayer(i){
   $$("#layers .layer").forEach(b=>b.classList.toggle("on",+b.dataset.l===i));
   const L=LAYERS[i];
-  $("#layerDetail").innerHTML='<h4>'+L.t+'</h4><p style="margin-bottom:.3em">'+L.d+'</p><div class="path">src/main/java/br/furb/biblioteca/'+L.f+'</div>';
+  $("#layerDetail").innerHTML='<h4>'+L.t+'</h4><p style="margin-bottom:.3em">'+L.d+'</p><div class="path">'+L.f+'</div>';
 }
 $$("#layers .layer").forEach(b=>b.addEventListener("click",()=>showLayer(+b.dataset.l)));
-showLayer(2);
+showLayer(0);
 
 /* ---------- arquivos ---------- */
+const SV="servidor/src/main/java/br/furb/biblioteca/", CL="cliente/src/main/java/br/furb/biblioteca/cliente/";
 const FILES=[
- {tab:"pom.xml",path:"pom.xml",lang:"xml",why:"Configura o projeto Maven.",pts:["<b>jaxws-rt 4.0.3</b>: implementação do JAX‑WS (o JDK 11+ não traz mais).","<b>release 17</b>: compila para Java 17, roda em qualquer JDK ≥ 17.","<b>exec-maven-plugin</b> com <code>exec:exec</code>: roda a classe em JVM separada. A propriedade <code>exec.mainClass</code> escolhe servidor ou cliente."],
-  code:`<dependency>
+ {tab:"servidor/pom.xml",path:"servidor/pom.xml",lang:"xml",why:"Projeto Maven do servidor.",pts:["<b>jaxws-rt 4.0.3</b>: implementação do JAX‑WS (o JDK 11+ não traz mais).","<b>release 17</b>: compila para Java 17, roda em qualquer JDK ≥ 17.","<code>mvn compile exec:exec</code> roda o <code>BibliotecaPublisher</code> numa JVM separada."],
+  code:`<artifactId>biblioteca-soap-servidor</artifactId>
+
+<dependency>
     <groupId>com.sun.xml.ws</groupId>
     <artifactId>jaxws-rt</artifactId>
     <version>4.0.3</version>
@@ -661,7 +824,7 @@ const FILES=[
     <maven.compiler.release>17</maven.compiler.release>
     <exec.mainClass>br.furb.biblioteca.publisher.BibliotecaPublisher</exec.mainClass>
 </properties>`},
- {tab:"Exceções",path:"exception/*.java",lang:"java",why:"Uma exceção para cada tipo de erro, com mensagem clara em português.",pts:["As de validação estendem <code>IllegalArgumentException</code> (argumento inválido).","São <b>não checadas</b> (RuntimeException): podem ser lançadas de dentro dos sets sem <code>throws</code>, o que mantém o modelo compatível com o JAXB.","A mensagem vira o <code>faultstring</code> do SOAP Fault."],
+ {tab:"Exceções",path:SV+"exception/*.java",lang:"java",why:"Uma exceção para cada tipo de erro, com mensagem clara em português.",pts:["As de validação estendem <code>IllegalArgumentException</code> (argumento inválido).","São <b>não checadas</b> (RuntimeException): podem ser lançadas de dentro dos sets sem <code>throws</code>, o que mantém o modelo compatível com o JAXB.","A mensagem vira o <code>faultstring</code> do SOAP Fault, e é isso que o cliente mostra."],
   code:`public class CampoObrigatorioException extends IllegalArgumentException {
     public CampoObrigatorioException(String campo) {
         super("O campo '" + campo + "' é obrigatório e não pode ficar em branco.");
@@ -675,7 +838,7 @@ public class ValorInvalidoException extends IllegalArgumentException {
 }
 
 // RegistroNaoEncontradoException e RegraNegocioException estendem RuntimeException`},
- {tab:"Autor",path:"model/Autor.java",lang:"java",why:"Classe modelo com validação em todos os sets.",pts:["<b>Construtor vazio</b>: o JAXB precisa dele para criar o objeto a partir do XML.","O construtor completo chama os sets, então <b>não existe Autor inválido</b>.","<code>trim()</code> remove espaços; o regex <code>\\p{L}</code> aceita letras acentuadas."],
+ {tab:"Autor",path:SV+"model/Autor.java",lang:"java",why:"Classe modelo com validação em todos os sets.",pts:["<b>Construtor vazio</b>: o JAXB precisa dele para criar o objeto a partir do XML.","O construtor completo chama os sets, então <b>não existe Autor inválido</b>.","<code>trim()</code> remove espaços; o regex <code>\\p{L}</code> aceita letras acentuadas."],
   code:`public class Autor {
     private int id;
     private String nome;
@@ -710,35 +873,41 @@ public class ValorInvalidoException extends IllegalArgumentException {
     }
     // ... setId, setNacionalidade, getters, toString
 }`},
- {tab:"Livro",path:"model/Livro.java",lang:"java",why:"Segunda classe modelo; guarda a lista de autores (N:N).",pts:["<code>setIsbn</code> remove hífens/espaços e aceita 10 ou 13 dígitos; guarda só os dígitos.","<code>anoPublicacao</code> mínimo 1450 (prensa de Gutenberg).","<code>List&lt;Autor&gt; autores</code> já começa como lista vazia, nunca nula."],
+ {tab:"Livro",path:SV+"model/Livro.java",lang:"java",why:"Segunda classe modelo; guarda a lista de autores (N:N).",pts:["<code>anoPublicacao</code> mínimo 1450 (prensa de Gutenberg).","<code>quantidadeExemplares</code> não pode ser negativa.","<code>List&lt;Autor&gt; autores</code> já começa como lista vazia, nunca nula."],
   code:`public class Livro {
     private int id;
     private String titulo;
-    private String isbn;
     private int anoPublicacao;
     private int quantidadeExemplares;
     private List<Autor> autores = new ArrayList<>();   // relacionamento N:N
 
-    public void setIsbn(String isbn) {
-        if (isbn == null || isbn.isBlank()) {
-            throw new CampoObrigatorioException("isbn");
-        }
-        String limpo = isbn.replaceAll("[-\\\\s]", "").toUpperCase();
-        if (!limpo.matches("\\\\d{13}") && !limpo.matches("\\\\d{9}[\\\\dX]")) {
-            throw new ValorInvalidoException("isbn", "deve ter 10 ou 13 dígitos.");
-        }
-        this.isbn = limpo;
+    public Livro(String titulo, int anoPublicacao, int quantidadeExemplares) {
+        setTitulo(titulo);
+        setAnoPublicacao(anoPublicacao);
+        setQuantidadeExemplares(quantidadeExemplares);
     }
 
-    public void setQuantidadeExemplares(int quantidadeExemplares) {
-        if (quantidadeExemplares < 0) {
-            throw new ValorInvalidoException("quantidadeExemplares", "não pode ser negativa.");
+    public void setTitulo(String titulo) {
+        if (titulo == null || titulo.isBlank()) {
+            throw new CampoObrigatorioException("titulo");
         }
-        this.quantidadeExemplares = quantidadeExemplares;
+        titulo = titulo.trim();
+        if (titulo.length() > 150) {
+            throw new ValorInvalidoException("titulo", "deve ter no máximo 150 caracteres.");
+        }
+        this.titulo = titulo;
     }
-    // ... demais sets, getters, toString
+
+    public void setAnoPublicacao(int anoPublicacao) {
+        int anoAtual = Year.now().getValue();
+        if (anoPublicacao < 1450 || anoPublicacao > anoAtual) {   // 1450: prensa de Gutenberg
+            throw new ValorInvalidoException("anoPublicacao", "deve estar entre 1450 e " + anoAtual + ".");
+        }
+        this.anoPublicacao = anoPublicacao;
+    }
+    // ... setQuantidadeExemplares, setAutores, getters, toString
 }`},
- {tab:"Controllers",path:"controller/LivroController.java",lang:"java",why:"CRUD sobre o Map e regras de negócio.",pts:["<b>Singleton</b>: construtor privado + <code>getInstancia()</code>.","<code>buscarPorId</code> é reaproveitado por atualizar, excluir e vincular: um só lugar lança “não encontrado”.","<code>AutorController.excluir</code> chama <code>removerAutorDeTodosOsLivros</code>."],
+ {tab:"Controllers",path:SV+"controller/LivroController.java",lang:"java",why:"CRUD sobre o Map e regras de negócio.",pts:["<b>Singleton</b>: construtor privado + <code>getInstancia()</code>.","<code>buscarPorId</code> é reaproveitado por atualizar, excluir e vincular: um só lugar lança “não encontrado”.","<code>AutorController.excluir</code> chama <code>removerAutorDeTodosOsLivros</code>."],
   code:`public class LivroController {
     private static final LivroController INSTANCIA = new LivroController();
     private final Map<Integer, Livro> livros = new LinkedHashMap<>();
@@ -747,7 +916,6 @@ public class ValorInvalidoException extends IllegalArgumentException {
     public static LivroController getInstancia() { return INSTANCIA; }
 
     public Livro inserir(Livro livro) {                       // CREATE
-        validarIsbnUnico(livro.getIsbn(), 0);
         livro.setId(proximoId++);
         livros.put(livro.getId(), livro);
         return livro;
@@ -763,9 +931,9 @@ public class ValorInvalidoException extends IllegalArgumentException {
 
     public Livro atualizar(int id, Livro dados) {              // UPDATE
         Livro livro = buscarPorId(id);
-        validarIsbnUnico(dados.getIsbn(), id);
         livro.setTitulo(dados.getTitulo());
-        // ... isbn, ano, exemplares
+        livro.setAnoPublicacao(dados.getAnoPublicacao());
+        livro.setQuantidadeExemplares(dados.getQuantidadeExemplares());
         return livro;
     }
 
@@ -782,7 +950,7 @@ public class ValorInvalidoException extends IllegalArgumentException {
         return livro;
     }
 }`},
- {tab:"SEI",path:"service/LivroWebService.java",lang:"java",why:"Interface que define o contrato SOAP.",pts:["<code>@WebService</code> + namespace <code>http://biblioteca.furb.br/</code>.","<code>@SOAPBinding(DOCUMENT, LITERAL)</code>: estilo recomendado para objetos complexos.","<code>@WebParam</code>/<code>@WebResult</code> dão nomes legíveis ao XML (senão seriam <code>arg0</code> e <code>return</code>)."],
+ {tab:"SEI",path:SV+"service/LivroWebService.java",lang:"java",why:"Interface que define o contrato SOAP.",pts:["<code>@WebService</code> + namespace <code>http://biblioteca.furb.br/</code>.","<code>@SOAPBinding(DOCUMENT, LITERAL)</code>: estilo recomendado para objetos complexos.","<code>@WebParam</code>/<code>@WebResult</code> dão nomes legíveis ao XML (senão seriam <code>arg0</code> e <code>return</code>)."],
   code:`@WebService(name = "LivroWebService", targetNamespace = BibliotecaNamespace.NS)
 @SOAPBinding(style = SOAPBinding.Style.DOCUMENT, use = SOAPBinding.Use.LITERAL)
 public interface LivroWebService {
@@ -790,7 +958,6 @@ public interface LivroWebService {
     @WebMethod
     @WebResult(name = "livro")
     Livro cadastrarLivro(@WebParam(name = "titulo") String titulo,
-                         @WebParam(name = "isbn") String isbn,
                          @WebParam(name = "anoPublicacao") int anoPublicacao,
                          @WebParam(name = "quantidadeExemplares") int quantidadeExemplares);
 
@@ -798,7 +965,7 @@ public interface LivroWebService {
     @WebMethod @WebResult(name = "livro") List<Livro> listarLivros();
     // atualizarLivro, excluirLivro, adicionarAutorAoLivro, removerAutorDoLivro
 }`},
- {tab:"Impl",path:"service/LivroWebServiceImpl.java",lang:"java",why:"Implementação: transforma parâmetros em objeto e chama o controller.",pts:["<code>endpointInterface</code> liga a classe à SEI.","<code>serviceName</code>/<code>portName</code> viram <code>&lt;service&gt;</code>/<code>&lt;port&gt;</code> no WSDL.","<code>new Livro(...)</code> valida tudo antes de chegar ao controller."],
+ {tab:"Impl",path:SV+"service/LivroWebServiceImpl.java",lang:"java",why:"Implementação: transforma parâmetros em objeto e chama o controller.",pts:["<code>endpointInterface</code> liga a classe à SEI.","<code>serviceName</code>/<code>portName</code> viram <code>&lt;service&gt;</code>/<code>&lt;port&gt;</code> no WSDL (e os nomes das classes geradas no cliente).","<code>new Livro(...)</code> valida tudo antes de chegar ao controller."],
   code:`@WebService(endpointInterface = "br.furb.biblioteca.service.LivroWebService",
         serviceName = "LivroService",
         portName = "LivroPort",
@@ -808,8 +975,8 @@ public class LivroWebServiceImpl implements LivroWebService {
     private final LivroController controller = LivroController.getInstancia();
 
     @Override
-    public Livro cadastrarLivro(String titulo, String isbn, int anoPublicacao, int quantidadeExemplares) {
-        Livro livro = new Livro(titulo, isbn, anoPublicacao, quantidadeExemplares); // sets validam
+    public Livro cadastrarLivro(String titulo, int anoPublicacao, int quantidadeExemplares) {
+        Livro livro = new Livro(titulo, anoPublicacao, quantidadeExemplares); // sets validam
         return controller.inserir(livro);
     }
 
@@ -820,7 +987,7 @@ public class LivroWebServiceImpl implements LivroWebService {
     }
     // ...
 }`},
- {tab:"Publisher",path:"publisher/BibliotecaPublisher.java",lang:"java",why:"Publica os dois serviços localmente.",pts:["<code>Endpoint</code> sobe um servidor HTTP embutido, sem Tomcat.","Os dois serviços dividem a porta 8080, em caminhos diferentes.","Desativa a stack trace no Fault para a mensagem de erro ficar limpa."],
+ {tab:"Publisher",path:SV+"publisher/BibliotecaPublisher.java",lang:"java",why:"Publica os dois serviços localmente.",pts:["<code>Endpoint</code> sobe um servidor HTTP embutido, sem Tomcat.","Os dois serviços dividem a porta 8080, em caminhos diferentes.","Desativa a stack trace no Fault para a mensagem de erro ficar limpa."],
   code:`public static final String URL_BASE = "http://localhost:8080/biblioteca";
 
 public static void main(String[] args) {
@@ -837,15 +1004,86 @@ private static void publicar(String url, Object impl, ExecutorService executor) 
     endpoint.setExecutor(executor);
     endpoint.publish(url);
 }`},
- {tab:"Cliente",path:"cliente/BibliotecaCliente.java",lang:"java",why:"Consome o serviço e prova que funciona.",pts:["<code>Service.create</code> baixa e lê o WSDL; <code>getPort</code> devolve o stub.","O cliente reaproveita as interfaces SEI e os modelos do projeto.","<code>testarErro</code> espera uma <code>SOAPFaultException</code> e mostra o <code>faultstring</code>."],
-  code:`URL url = URI.create("http://localhost:8080/biblioteca/livros?wsdl").toURL();
-Service service = Service.create(url, new QName(BibliotecaNamespace.NS, "LivroService"));
-LivroWebService livroWS = service.getPort(new QName(BibliotecaNamespace.NS, "LivroPort"),
-                                          LivroWebService.class);
+ {tab:"cliente/pom.xml",path:"cliente/pom.xml",lang:"xml",why:"Projeto Maven do cliente: gera as classes a partir do WSDL.",pts:["O <b>jaxws-maven-plugin</b> roda o <code>wsimport</code> na fase <code>generate-sources</code> de todo build.","Uma execução por WSDL, cada uma num pacote: <code>ws.autor</code> e <code>ws.livro</code>.","As classes geradas ficam em <code>target/generated-sources/wsimport</code>, não vão para o Git."],
+  code:`<artifactId>biblioteca-soap-cliente</artifactId>
 
-Livro hobbit = livroWS.cadastrarLivro("O Hobbit", "978-85-9508-078-8", 1937, 4);
+<plugin>
+    <groupId>com.sun.xml.ws</groupId>
+    <artifactId>jaxws-maven-plugin</artifactId>
+    <version>4.0.3</version>
+    <executions>
+        <execution>
+            <id>wsimport-livros</id>
+            <goals><goal>wsimport</goal></goals>
+            <configuration>
+                <wsdlDirectory>\${project.basedir}/src/main/resources/wsdl</wsdlDirectory>
+                <wsdlFiles><wsdlFile>livros.wsdl</wsdlFile></wsdlFiles>
+                <wsdlLocation>/wsdl/livros.wsdl</wsdlLocation>
+                <packageName>br.furb.biblioteca.cliente.ws.livro</packageName>
+            </configuration>
+        </execution>
+        <!-- execução igual para autores.wsdl → pacote ws.autor -->
+    </executions>
+</plugin>`},
+ {tab:"Gerado (wsimport)",path:"cliente/target/generated-sources/wsimport/br/furb/biblioteca/cliente/ws/livro/",lang:"java",why:"O que o wsimport escreve sozinho a partir do WSDL (resumido).",pts:["<code>LivroService</code> ← <code>&lt;service name=\"LivroService\"&gt;</code>; o método <code>getLivroPort()</code> ← <code>&lt;port name=\"LivroPort\"&gt;</code>.","<code>LivroWebService</code> ← <code>&lt;portType&gt;</code>: mesma assinatura das operações do servidor.","<code>Livro</code>/<code>Autor</code> ← <code>complexType</code> do XSD: só campos, getters/setters, sem validação e sem <code>toString</code>.","Também gera uma classe por mensagem (<code>CadastrarLivro</code>, <code>CadastrarLivroResponse</code>…) e o <code>ObjectFactory</code>."],
+  code:`@WebServiceClient(name = "LivroService", targetNamespace = "http://biblioteca.furb.br/",
+                  wsdlLocation = "/wsdl/livros.wsdl")
+public class LivroService extends Service {
+    public LivroService() { super(LIVROSERVICE_WSDL_LOCATION, LIVROSERVICE_QNAME); }
 
-testarErro("ISBN inválido", () -> livroWS.cadastrarLivro("Livro X", "123", 2000, 1));
+    @WebEndpoint(name = "LivroPort")
+    public LivroWebService getLivroPort() { ... }
+}
+
+@WebService(name = "LivroWebService", targetNamespace = "http://biblioteca.furb.br/")
+public interface LivroWebService {
+    @WebMethod
+    @WebResult(name = "livro", targetNamespace = "")
+    @RequestWrapper(localName = "cadastrarLivro", className = "...ws.livro.CadastrarLivro")
+    public Livro cadastrarLivro(@WebParam(name = "titulo") String titulo,
+                                @WebParam(name = "anoPublicacao") int anoPublicacao,
+                                @WebParam(name = "quantidadeExemplares") int quantidadeExemplares);
+    // ...
+}
+
+public class Livro {          // gerado do <xs:complexType name="livro">
+    protected int anoPublicacao;
+    protected List<Autor> autores;
+    protected int id;
+    protected int quantidadeExemplares;
+    protected String titulo;
+    // getters e setters, SEM validação
+}`},
+ {tab:"ConexaoSoap",path:CL+"ConexaoSoap.java",lang:"java",why:"Ponto único onde o cliente se conecta ao servidor.",pts:["<code>new LivroService()</code> usa o WSDL empacotado no cliente (<code>/wsdl/livros.wsdl</code>).","<code>getLivroPort()</code> devolve o <b>stub</b>, que implementa <code>LivroWebService</code>.","<code>BindingProvider.ENDPOINT_ADDRESS_PROPERTY</code> define para onde o XML vai, então dá para trocar o servidor sem gerar o código de novo."],
+  code:`public class ConexaoSoap {
+    public static final String URL_PADRAO = "http://localhost:8080/biblioteca";
+
+    private final AutorWebService autores;
+    private final LivroWebService livros;
+
+    public ConexaoSoap(String urlBase) {
+        autores = new AutorService().getAutorPort();   // classes geradas pelo wsimport
+        livros  = new LivroService().getLivroPort();
+
+        apontarPara(autores, urlBase + "/autores");      // endereço real do servidor
+        apontarPara(livros,  urlBase + "/livros");
+    }
+
+    private static void apontarPara(Object port, String endereco) {
+        ((BindingProvider) port).getRequestContext()
+                .put(BindingProvider.ENDPOINT_ADDRESS_PROPERTY, endereco);
+    }
+}`},
+ {tab:"BibliotecaCliente",path:CL+"BibliotecaCliente.java",lang:"java",why:"Teste automático que prova que o serviço funciona.",pts:["Usa só tipos do pacote gerado (<code>ws.autor.Autor</code>, <code>ws.livro.Livro</code>).","<code>testarErro</code> espera uma <code>SOAPFaultException</code> e mostra o <code>faultstring</code>.","Se o servidor estiver desligado, mostra uma mensagem clara em vez da stack trace."],
+  code:`ConexaoSoap conexao = new ConexaoSoap(urlBase);
+AutorWebService autorWS = conexao.autores();
+LivroWebService livroWS = conexao.livros();
+
+Autor tolkien = autorWS.cadastrarAutor("J. R. R. Tolkien", "Britânica", 1892);
+Livro hobbit  = livroWS.cadastrarLivro("O Hobbit", 1937, 4);
+livroWS.adicionarAutorAoLivro(hobbit.getId(), tolkien.getId());
+
+testarErro("Título em branco", () -> livroWS.cadastrarLivro("", 2000, 1));
 
 private static void testarErro(String descricao, Runnable chamada) {
     try {
@@ -853,6 +1091,31 @@ private static void testarErro(String descricao, Runnable chamada) {
         System.out.println("[FALHOU] " + descricao);
     } catch (SOAPFaultException e) {
         System.out.println("[OK] " + descricao + " -> SOAP Fault: " + e.getFault().getFaultString());
+    }
+}`},
+ {tab:"ConsoleBiblioteca",path:CL+"ConsoleBiblioteca.java",lang:"java",why:"Menu interativo no console, feito pelo colega de equipe.",pts:["Menus de Autores e Livros com todas as operações do CRUD e do N:N.","Ao cadastrar um livro, já pergunta os ids dos autores para vincular.","<code>executar(...)</code> trata <code>SOAPFaultException</code> (erro de validação) e <code>WebServiceException</code> (servidor fora do ar)."],
+  code:`public ConsoleBiblioteca(String urlBase) {
+    ConexaoSoap conexao = new ConexaoSoap(urlBase);   // stubs do wsimport
+    autorWs = conexao.autores();
+    livroWs = conexao.livros();
+}
+
+private void cadastrarLivro() {
+    String titulo = lerTexto("Título: ");
+    int ano = lerInt("Ano de publicação: ");
+    int qtd = lerInt("Quantidade de exemplares: ");
+    Livro livro = livroWs.cadastrarLivro(titulo, ano, qtd);
+    System.out.println("Livro cadastrado: " + texto(livro));
+    vincularAutoresPeloId(livro.getId());
+}
+
+private void executar(Acao acao) {
+    try {
+        acao.executar();
+    } catch (SOAPFaultException e) {
+        System.out.println("Erro: " + e.getFault().getFaultString());
+    } catch (WebServiceException e) {
+        System.out.println("Falha de comunicação com o servidor: " + e.getMessage());
     }
 }`}
 ];
@@ -867,7 +1130,7 @@ function showFile(i){
   $$("#fileTabs .tab").forEach((b,j)=>{b.setAttribute("aria-selected",j===i);b.tabIndex=j===i?0:-1;});
   const f=FILES[i];
   $("#filePanel").setAttribute("aria-labelledby","tab-"+i);
-  $("#filePanel").innerHTML='<div class="filedoc"><div><div class="path">'+(f.lang==="xml"?"":"src/main/java/br/furb/biblioteca/")+f.path+'</div><h4 style="margin:.4em 0">'+f.why+'</h4><ul>'+f.pts.map(p=>"<li>"+p+"</li>").join("")+'</ul></div><pre class="code">'+(f.lang==="xml"?hlXml(f.code):hlJava(f.code))+'</pre></div>';
+  $("#filePanel").innerHTML='<div class="filedoc"><div><div class="path">'+f.path+'</div><h4 style="margin:.4em 0">'+f.why+'</h4><ul>'+f.pts.map(p=>"<li>"+p+"</li>").join("")+'</ul></div><pre class="code">'+(f.lang==="xml"?hlXml(f.code):hlJava(f.code))+'</pre></div>';
 }
 showFile(0);
 
@@ -905,19 +1168,14 @@ function novoAutor(nome,nac,ano,tr){
   a.anoNascimento=ano;
   return a;
 }
-function novoLivro(titulo,isbn,ano,ex,tr){
+function novoLivro(titulo,ano,ex,tr){
   const l={autores:[]};
-  tr("new Livro(titulo, isbn, anoPublicacao, quantidadeExemplares)");
+  tr("new Livro(titulo, anoPublicacao, quantidadeExemplares)");
   tr("  setTitulo(\""+titulo+"\")");
   if(titulo==null||!titulo.trim())throw campoObrig("titulo");
   titulo=titulo.trim();
   if(titulo.length>150)throw valorInv("titulo","deve ter no máximo 150 caracteres.");
   l.titulo=titulo;
-  tr("  setIsbn(\""+isbn+"\")");
-  if(isbn==null||!isbn.trim())throw campoObrig("isbn");
-  const limpo=isbn.replace(/[-\s]/g,"").toUpperCase();
-  if(!/^\d{13}$/.test(limpo)&&!/^\d{9}[\dX]$/.test(limpo))throw valorInv("isbn","deve ter 10 ou 13 dígitos (ex.: 978-85-359-0277-1).");
-  l.isbn=limpo;
   tr("  setAnoPublicacao("+ano+")");
   if(ano<1450||ano>ANO)throw valorInv("anoPublicacao","deve estar entre 1450 e "+ANO+".");
   l.anoPublicacao=ano;
@@ -933,8 +1191,8 @@ function seed(){
   const noop=()=>{};
   const m=ctlAutor.inserir(novoAutor("Machado de Assis","Brasileira",1839,noop),noop);
   const c=ctlAutor.inserir(novoAutor("Clarice Lispector","Brasileira",1920,noop),noop);
-  const d=ctlLivro.inserir(novoLivro("Dom Casmurro","978-85-359-0277-1",1899,3,noop),noop);
-  const h=ctlLivro.inserir(novoLivro("A Hora da Estrela","9788532508126",1977,2,noop),noop);
+  const d=ctlLivro.inserir(novoLivro("Dom Casmurro",1899,3,noop),noop);
+  const h=ctlLivro.inserir(novoLivro("A Hora da Estrela",1977,2,noop),noop);
   ctlLivro.adicionarAutor(d.id,m.id,noop);ctlLivro.adicionarAutor(h.id,c.id,noop);
 }
 const ctlAutor={
@@ -945,12 +1203,11 @@ const ctlAutor={
   excluir(id,tr){tr("AutorController.excluir("+id+")");this.buscarPorId(id,tr);tr("  LivroController.removerAutorDeTodosOsLivros("+id+")");for(const l of DB.livros.values())l.autores=l.autores.filter(a=>a.id!==id);DB.autores.delete(id);tr("  autores.remove("+id+")","y");}
 };
 const ctlLivro={
-  isbnUnico(isbn,ign){for(const l of DB.livros.values())if(l.isbn===isbn&&l.id!==ign)throw regra("Já existe um livro cadastrado com o ISBN "+isbn+".");},
-  inserir(l,tr){tr("LivroController.inserir(livro)");tr("  validarIsbnUnico(\""+l.isbn+"\")");this.isbnUnico(l.isbn,0);l.id=DB.pl++;DB.livros.set(l.id,l);tr("  livros.put("+l.id+", livro)","y");return l;},
+  inserir(l,tr){tr("LivroController.inserir(livro)");l.id=DB.pl++;DB.livros.set(l.id,l);tr("  livros.put("+l.id+", livro)","y");return l;},
   buscarPorId(id,tr){tr("LivroController.buscarPorId("+id+")");const l=DB.livros.get(id);if(!l)throw naoEnc("Livro",id);return l;},
   listar(tr){tr("LivroController.listar()  → new ArrayList<>(livros.values())");return [...DB.livros.values()];},
   listarPorAutor(id,tr){tr("LivroController.listarPorAutor("+id+")");ctlAutor.buscarPorId(id,tr);return [...DB.livros.values()].filter(l=>l.autores.some(a=>a.id===id));},
-  atualizar(id,d,tr){tr("LivroController.atualizar("+id+", dados)");const l=this.buscarPorId(id,tr);tr("  validarIsbnUnico(\""+d.isbn+"\", "+id+")");this.isbnUnico(d.isbn,id);Object.assign(l,{titulo:d.titulo,isbn:d.isbn,anoPublicacao:d.anoPublicacao,quantidadeExemplares:d.quantidadeExemplares});tr("  dados copiados para o livro "+id,"y");return l;},
+  atualizar(id,d,tr){tr("LivroController.atualizar("+id+", dados)");const l=this.buscarPorId(id,tr);Object.assign(l,{titulo:d.titulo,anoPublicacao:d.anoPublicacao,quantidadeExemplares:d.quantidadeExemplares});tr("  dados copiados para o livro "+id,"y");return l;},
   excluir(id,tr){tr("LivroController.excluir("+id+")");this.buscarPorId(id,tr);DB.livros.delete(id);tr("  livros.remove("+id+")","y");},
   adicionarAutor(il,ia,tr){tr("LivroController.adicionarAutor("+il+", "+ia+")");const l=this.buscarPorId(il,tr);const a=ctlAutor.buscarPorId(ia,tr);if(l.autores.some(x=>x.id===ia))throw regra("O autor "+ia+" já está vinculado ao livro "+il+".");l.autores.push(a);tr("  livro.getAutores().add(autor)","y");return l;},
   removerAutor(il,ia,tr){tr("LivroController.removerAutor("+il+", "+ia+")");const l=this.buscarPorId(il,tr);const n=l.autores.length;l.autores=l.autores.filter(a=>a.id!==ia);if(l.autores.length===n)throw regra("O autor "+ia+" não está vinculado ao livro "+il+".");tr("  livro.getAutores().removeIf(...)","y");return l;}
@@ -964,23 +1221,24 @@ const OPS=[
  {n:"atualizarAutor",svc:"autores",crud:"U",p:[["id",I],["nome",S],["nacionalidade",S],["anoNascimento",I]],res:"autor",run:(v,tr)=>ctlAutor.atualizar(v.id,novoAutor(v.nome,v.nacionalidade,v.anoNascimento,tr),tr)},
  {n:"excluirAutor",svc:"autores",crud:"D",p:[["id",I]],res:"mensagem",run:(v,tr)=>{ctlAutor.excluir(v.id,tr);return "Autor "+v.id+" excluído com sucesso.";}},
  {n:"listarLivrosDoAutor",svc:"autores",crud:"N:N",p:[["idAutor",I]],res:"livro",run:(v,tr)=>ctlLivro.listarPorAutor(v.idAutor,tr)},
- {n:"cadastrarLivro",svc:"livros",crud:"C",p:[["titulo",S],["isbn",S],["anoPublicacao",I],["quantidadeExemplares",I]],res:"livro",run:(v,tr)=>ctlLivro.inserir(novoLivro(v.titulo,v.isbn,v.anoPublicacao,v.quantidadeExemplares,tr),tr)},
+ {n:"cadastrarLivro",svc:"livros",crud:"C",p:[["titulo",S],["anoPublicacao",I],["quantidadeExemplares",I]],res:"livro",run:(v,tr)=>ctlLivro.inserir(novoLivro(v.titulo,v.anoPublicacao,v.quantidadeExemplares,tr),tr)},
  {n:"buscarLivro",svc:"livros",crud:"R",p:[["id",I]],res:"livro",run:(v,tr)=>ctlLivro.buscarPorId(v.id,tr)},
  {n:"listarLivros",svc:"livros",crud:"R",p:[],res:"livro",run:(v,tr)=>ctlLivro.listar(tr)},
- {n:"atualizarLivro",svc:"livros",crud:"U",p:[["id",I],["titulo",S],["isbn",S],["anoPublicacao",I],["quantidadeExemplares",I]],res:"livro",run:(v,tr)=>ctlLivro.atualizar(v.id,novoLivro(v.titulo,v.isbn,v.anoPublicacao,v.quantidadeExemplares,tr),tr)},
+ {n:"atualizarLivro",svc:"livros",crud:"U",p:[["id",I],["titulo",S],["anoPublicacao",I],["quantidadeExemplares",I]],res:"livro",run:(v,tr)=>ctlLivro.atualizar(v.id,novoLivro(v.titulo,v.anoPublicacao,v.quantidadeExemplares,tr),tr)},
  {n:"excluirLivro",svc:"livros",crud:"D",p:[["id",I]],res:"mensagem",run:(v,tr)=>{ctlLivro.excluir(v.id,tr);return "Livro "+v.id+" excluído com sucesso.";}},
  {n:"adicionarAutorAoLivro",svc:"livros",crud:"N:N",p:[["idLivro",I],["idAutor",I]],res:"livro",run:(v,tr)=>ctlLivro.adicionarAutor(v.idLivro,v.idAutor,tr)},
  {n:"removerAutorDoLivro",svc:"livros",crud:"N:N",p:[["idLivro",I],["idAutor",I]],res:"livro",run:(v,tr)=>ctlLivro.removerAutor(v.idLivro,v.idAutor,tr)}
 ];
-const DEFAULTS={nome:"Neil Gaiman",nacionalidade:"Britânica",anoNascimento:1960,titulo:"Coraline",isbn:"978-85-325-1460-0",anoPublicacao:2002,quantidadeExemplares:3,id:1,idAutor:1,idLivro:1};
+const DEFAULTS={nome:"Neil Gaiman",nacionalidade:"Britânica",anoNascimento:1960,titulo:"Coraline",anoPublicacao:2002,quantidadeExemplares:3,id:1,idAutor:1,idLivro:1};
 const PRESETS=[
  ["Cadastrar Neil Gaiman","cadastrarAutor",{nome:"Neil Gaiman",nacionalidade:"Britânica",anoNascimento:1960}],
- ["Cadastrar Coraline","cadastrarLivro",{titulo:"Coraline",isbn:"978-85-325-1460-0",anoPublicacao:2002,quantidadeExemplares:3}],
+ ["Cadastrar Coraline","cadastrarLivro",{titulo:"Coraline",anoPublicacao:2002,quantidadeExemplares:3}],
  ["Vincular autor 3 ao livro 3","adicionarAutorAoLivro",{idLivro:3,idAutor:3}],
  ["Listar livros","listarLivros",{}],
  ["Erro: nome em branco","cadastrarAutor",{nome:"   ",nacionalidade:"Brasileira",anoNascimento:1950}],
- ["Erro: ISBN inválido","cadastrarLivro",{titulo:"Livro X",isbn:"123",anoPublicacao:2000,quantidadeExemplares:1}],
- ["Erro: ISBN duplicado","cadastrarLivro",{titulo:"Outro",isbn:"9788535902771",anoPublicacao:2000,quantidadeExemplares:1}],
+ ["Erro: publicação em 1000","cadastrarLivro",{titulo:"Livro X",anoPublicacao:1000,quantidadeExemplares:1}],
+ ["Erro: exemplares negativos","cadastrarLivro",{titulo:"Livro Y",anoPublicacao:2000,quantidadeExemplares:-5}],
+ ["Erro: autor 3 já vinculado","adicionarAutorAoLivro",{idLivro:3,idAutor:3}],
  ["Erro: ano no futuro","cadastrarAutor",{nome:"Fulano de Tal",nacionalidade:"Brasileira",anoNascimento:3000}],
  ["Erro: livro 999","buscarLivro",{id:999}],
  ["Excluir autor 1 (cascata)","excluirAutor",{id:1}]
@@ -1008,7 +1266,7 @@ function xmlAutor(a,tag,d){return pad(d)+"<"+tag+">\n"+pad(d+1)+"<anoNascimento>
 function xmlLivro(l,tag,d){
   let s=pad(d)+"<"+tag+">\n"+pad(d+1)+"<anoPublicacao>"+l.anoPublicacao+"</anoPublicacao>\n";
   l.autores.forEach(a=>{s+=xmlAutor(a,"autores",d+1)+"\n";});
-  s+=pad(d+1)+"<id>"+l.id+"</id>\n"+pad(d+1)+"<isbn>"+l.isbn+"</isbn>\n"+pad(d+1)+"<quantidadeExemplares>"+l.quantidadeExemplares+"</quantidadeExemplares>\n"+pad(d+1)+"<titulo>"+esc(l.titulo)+"</titulo>\n"+pad(d)+"</"+tag+">";
+  s+=pad(d+1)+"<id>"+l.id+"</id>\n"+pad(d+1)+"<quantidadeExemplares>"+l.quantidadeExemplares+"</quantidadeExemplares>\n"+pad(d+1)+"<titulo>"+esc(l.titulo)+"</titulo>\n"+pad(d)+"</"+tag+">";
   return s;
 }
 const ENV_A='<?xml version="1.0" encoding="UTF-8"?>\n<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/">\n  <S:Body>\n';
@@ -1058,8 +1316,8 @@ function renderDb(touched,antes){
   const isNewA=id=>antes&&!antes.a.has(id), isNewL=id=>antes&&!antes.l.has(id);
   $("#tAut").innerHTML='<thead><tr><th class="num">id</th><th>nome</th><th>nacionalidade</th><th class="num">nasc.</th></tr></thead><tbody>'+
     (A.length?A.map(a=>'<tr class="'+((touched&&touched.k==="autor"&&touched.id===a.id)||isNewA(a.id)?"flash":"")+'"><td class="num">'+a.id+"</td><td>"+esc(a.nome)+"</td><td>"+esc(a.nacionalidade)+'</td><td class="num">'+a.anoNascimento+"</td></tr>").join(""):'<tr><td colspan="4" class="muted">Map vazio. Use cadastrarAutor.</td></tr>')+"</tbody>";
-  $("#tLiv").innerHTML='<thead><tr><th class="num">id</th><th>título</th><th>isbn</th><th class="num">ano</th><th class="num">ex.</th><th>autores</th></tr></thead><tbody>'+
-    (L.length?L.map(l=>'<tr class="'+((touched&&touched.k==="livro"&&touched.id===l.id)||isNewL(l.id)?"flash":"")+'"><td class="num">'+l.id+"</td><td>"+esc(l.titulo)+'</td><td class="num">'+l.isbn+'</td><td class="num">'+l.anoPublicacao+'</td><td class="num">'+l.quantidadeExemplares+"</td><td>"+(l.autores.length?l.autores.map(a=>esc(a.nome)+" <span class=\"muted\">#"+a.id+"</span>").join(", "):'<span class="muted">nenhum</span>')+"</td></tr>").join(""):'<tr><td colspan="6" class="muted">Map vazio. Use cadastrarLivro.</td></tr>')+"</tbody>";
+  $("#tLiv").innerHTML='<thead><tr><th class="num">id</th><th>título</th><th class="num">ano</th><th class="num">ex.</th><th>autores</th></tr></thead><tbody>'+
+    (L.length?L.map(l=>'<tr class="'+((touched&&touched.k==="livro"&&touched.id===l.id)||isNewL(l.id)?"flash":"")+'"><td class="num">'+l.id+"</td><td>"+esc(l.titulo)+'</td><td class="num">'+l.anoPublicacao+'</td><td class="num">'+l.quantidadeExemplares+"</td><td>"+(l.autores.length?l.autores.map(a=>esc(a.nome)+" <span class=\"muted\">#"+a.id+"</span>").join(", "):'<span class="muted">nenhum</span>')+"</td></tr>").join(""):'<tr><td colspan="5" class="muted">Map vazio. Use cadastrarLivro.</td></tr>')+"</tbody>";
   $("#autCount").textContent=A.length+" registro(s) · próximo id "+DB.pa;
   $("#livCount").textContent=L.length+" registro(s) · próximo id "+DB.pl;
 }
@@ -1093,6 +1351,10 @@ const QUIZ=[
  ["O que acontece com os livros quando um autor é excluído?",["Os livros também são excluídos","O autor é removido da lista de autores de cada livro","A exclusão é bloqueada","Nada, fica a referência"],1,"AutorController.excluir chama removerAutorDeTodosOsLivros antes de remover o autor do Map."],
  ["Por que precisamos da dependência jaxws-rt no Maven?",["Para conectar ao banco","Porque o JAX‑WS foi removido do JDK a partir do Java 11","Para gerar o HTML","Para rodar testes"],1,"Até o Java 8 vinha no JDK (javax.xml.ws). Agora vem da Eclipse Metro, com pacotes jakarta.*."],
  ["Qual a diferença principal entre SOAP e REST?",["SOAP usa JSON e REST usa XML","SOAP é um protocolo com contrato WSDL e mensagens XML; REST é um estilo baseado em recursos e verbos HTTP","REST é mais seguro","Não há diferença"],1,"SOAP: protocolo, XML, WSDL, Fault, WS‑*. REST: estilo arquitetural, recursos, GET/POST/PUT/DELETE, geralmente JSON."],
+ ["Por que o cliente e o servidor são projetos separados?",["Para compilar mais rápido","Porque cliente e servidor são programas independentes que só compartilham o contrato WSDL","Porque o Maven não aceita dois main","Para usar duas versões do Java"],1,"Em SOAP o consumidor conhece apenas o WSDL. Ele pode até ser escrito em outra linguagem; não depende do código interno do servidor."],
+ ["De onde vêm as classes LivroService e LivroWebService usadas pelo cliente?",["Foram copiadas do servidor","São geradas pelo wsimport a partir do WSDL","Vêm do JDK","São escritas à mão em ConexaoSoap"],1,"O jaxws-maven-plugin roda o wsimport no build e gera as classes em target/generated-sources/wsimport."],
+ ["O servidor renomeou um parâmetro. O que a equipe precisa fazer no cliente?",["Nada","Reiniciar o computador","Baixar o WSDL novo (atualizar-wsdl.sh) e rodar mvn clean compile","Apagar a pasta docs"],2,"O contrato mudou; o cliente precisa do WSDL novo para o wsimport gerar as classes com o nome certo."],
+ ["Onde o cliente define o endereço do servidor?",["No WSDL do servidor, sem opção","Em BindingProvider.ENDPOINT_ADDRESS_PROPERTY, na classe ConexaoSoap","No pom.xml do servidor","No arquivo .gitignore"],1,"ConexaoSoap aponta cada port para urlBase + /autores ou /livros; a URL pode ser trocada com -Dservidor.url."],
  ["O que o Endpoint.publish faz?",["Envia o código ao GitHub","Sobe um servidor HTTP embutido, publica o serviço e gera o WSDL","Compila o projeto","Cria o cliente"],1,"Dispensa Tomcat/GlassFish: o próprio JAX‑WS atende HTTP na porta 8080."]
 ];
 let answered=0,right=0;
