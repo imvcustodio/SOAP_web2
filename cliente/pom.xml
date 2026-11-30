@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        PROJETO CLIENTE: não depende de nenhuma classe do servidor.
+        As classes de acesso ao serviço (stubs) são geradas pelo wsimport
+        a partir do contrato WSDL salvo em src/main/resources/wsdl.
+    -->
+    <groupId>br.furb</groupId>
+    <artifactId>biblioteca-soap-cliente</artifactId>
+    <version>1.0</version>
+    <packaging>jar</packaging>
+    <name>Biblioteca SOAP - Cliente</name>
+
+    <properties>
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Classe executada por "mvn compile exec:exec" (teste automático) -->
+        <exec.mainClass>br.furb.biblioteca.cliente.BibliotecaCliente</exec.mainClass>
+        <!-- URL base do servidor (pode trocar com -Dservidor.url=...) -->
+        <servidor.url>http://localhost:8080/biblioteca</servidor.url>
+        <!-- Argumento extra para o BibliotecaCliente: use -Dcliente.args=xml para ver os envelopes -->
+        <cliente.args></cliente.args>
+        <jaxws.version>4.0.3</jaxws.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.sun.xml.ws</groupId>
+            <artifactId>jaxws-rt</artifactId>
+            <version>${jaxws.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- wsimport: lê o WSDL e gera as classes do cliente (interface do port, Service, Autor, Livro...) -->
+            <plugin>
+                <groupId>com.sun.xml.ws</groupId>
+                <artifactId>jaxws-maven-plugin</artifactId>
+                <version>${jaxws.version}</version>
+                <executions>
+                    <execution>
+                        <id>wsimport-autores</id>
+                        <goals><goal>wsimport</goal></goals>
+                        <configuration>
+                            <wsdlDirectory>${project.basedir}/src/main/resources/wsdl</wsdlDirectory>
+                            <wsdlFiles><wsdlFile>autores.wsdl</wsdlFile></wsdlFiles>
+                            <wsdlLocation>/wsdl/autores.wsdl</wsdlLocation>
+                            <packageName>br.furb.biblioteca.cliente.ws.autor</packageName>
+                            <staleFile>${project.build.directory}/jaxws/stale/autores.stale</staleFile>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>wsimport-livros</id>
+                        <goals><goal>wsimport</goal></goals>
+                        <configuration>
+                            <wsdlDirectory>${project.basedir}/src/main/resources/wsdl</wsdlDirectory>
+                            <wsdlFiles><wsdlFile>livros.wsdl</wsdlFile></wsdlFiles>
+                            <wsdlLocation>/wsdl/livros.wsdl</wsdlLocation>
+                            <packageName>br.furb.biblioteca.cliente.ws.livro</packageName>
+                            <staleFile>${project.build.directory}/jaxws/stale/livros.stale</staleFile>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <configuration>
+                    <executable>java</executable>
+                    <arguments>
+                        <argument>-classpath</argument>
+                        <classpath/>
+                        <argument>${exec.mainClass}</argument>
+                        <argument>${servidor.url}</argument>
+                        <argument>${cliente.args}</argument>
+                    </arguments>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
