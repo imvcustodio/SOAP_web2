@@ -20,16 +20,16 @@ SOAP_web2/
 │   └── src/main/java/br/furb/biblioteca/
 │       ├── model/                 Autor, Livro → validação de todos os campos nos sets
 │       ├── exception/             CampoObrigatorio, ValorInvalido, RegistroNaoEncontrado, RegraNegocio
-│       ├── controller/            AutorController, LivroController → CRUD com Map (simula o banco)
-│       ├── service/               AutorWebService(+Impl), LivroWebService(+Impl) → operações SOAP
-│       └── publisher/             BibliotecaPublisher → publica em http://localhost:8080/biblioteca
+│       ├── controller/            AutorService, LivroService → CRUD com Map (simula o banco)
+│       ├── service/               BibliotecaWebService(+Impl) → UM único serviço SOAP com todas as operações
+│       └── publisher/             BibliotecaPublisher → publica em http://localhost:8080/biblioteca (WSDL único)
 │
 ├── cliente/                       PROJETO CLIENTE (consome o Web Service)
 │   ├── pom.xml                    wsimport gera os stubs a partir do WSDL
 │   ├── atualizar-wsdl.sh          baixa o contrato novo quando o servidor muda
-│   ├── src/main/resources/wsdl/   contrato: autores.wsdl/.xsd e livros.wsdl/.xsd
+│   ├── src/main/resources/wsdl/   contrato único: biblioteca.wsdl + biblioteca.xsd
 │   └── src/main/java/br/furb/biblioteca/cliente/
-│       ├── ConexaoSoap            cria os ports e define o endereço do servidor
+│       ├── ConexaoSoap            cria o port (stub) e define o endereço do servidor
 │       ├── BibliotecaCliente      teste automático de todo o CRUD e das validações
 │       ├── ConsoleBiblioteca      menu interativo no console
 │       └── Formatador             exibe os objetos retornados
@@ -40,8 +40,8 @@ SOAP_web2/
 
 O **cliente não importa nenhuma classe do servidor**. A única coisa que os dois compartilham é o **contrato WSDL**.
 No build do cliente, o plugin `jaxws-maven-plugin` (wsimport) lê o WSDL e gera em
-`target/generated-sources/wsimport` as classes `AutorService`, `AutorWebService`, `LivroService`,
-`LivroWebService`, `Autor`, `Livro` etc., nos pacotes `br.furb.biblioteca.cliente.ws.autor` e `...ws.livro`.
+`target/generated-sources/wsimport` as classes `BibliotecaService`, `BibliotecaWebService`, `Autor`, `Livro` etc.,
+no pacote `br.furb.biblioteca.cliente.ws`.
 
 ## Tecnologias
 - Java 17+ · Maven
@@ -49,10 +49,16 @@ No build do cliente, o plugin `jaxws-maven-plugin` (wsimport) lê o WSDL e gera 
 
 ## Operações SOAP
 
-| Serviço | Endpoint | Operações |
-|---|---|---|
-| AutorService | `http://localhost:8080/biblioteca/autores` | `cadastrarAutor`, `buscarAutor`, `listarAutores`, `atualizarAutor`, `excluirAutor`, `listarLivrosDoAutor` |
-| LivroService | `http://localhost:8080/biblioteca/livros` | `cadastrarLivro`, `buscarLivro`, `listarLivros`, `atualizarLivro`, `excluirLivro`, `adicionarAutorAoLivro`, `removerAutorDoLivro` |
+A biblioteca é **um único Web Service** (`BibliotecaService`), com **um único WSDL** que reúne todas as operações.
+
+- **Endpoint:** `http://localhost:8080/biblioteca`
+- **WSDL:** `http://localhost:8080/biblioteca?wsdl`
+
+| Grupo | Operações |
+|---|---|
+| Autor | `cadastrarAutor`, `buscarAutor`, `listarAutores`, `atualizarAutor`, `excluirAutor`, `listarLivrosDoAutor` |
+| Livro | `cadastrarLivro`, `buscarLivro`, `listarLivros`, `atualizarLivro`, `excluirLivro` |
+| N:N | `adicionarAutorAoLivro`, `removerAutorDoLivro` |
 
 ## Como executar
 
@@ -63,8 +69,7 @@ mvn compile exec:exec
 ```
 
 **2. WSDL** no navegador (print):
-- http://localhost:8080/biblioteca/autores?wsdl
-- http://localhost:8080/biblioteca/livros?wsdl
+- http://localhost:8080/biblioteca?wsdl
 
 **3. Cliente** (terminal 2):
 ```bash
@@ -94,7 +99,7 @@ mvn clean compile
 curl -H 'Content-Type: text/xml; charset=utf-8' --data \
 '<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:bib="http://biblioteca.furb.br/">
   <soapenv:Body><bib:listarLivros/></soapenv:Body>
-</soapenv:Envelope>' http://localhost:8080/biblioteca/livros
+</soapenv:Envelope>' http://localhost:8080/biblioteca
 ```
 
 ## Validações (nos sets das classes modelo do servidor)
@@ -110,5 +115,5 @@ curl -H 'Content-Type: text/xml; charset=utf-8' --data \
 | id | maior que zero e precisa existir |
 
 ## Prints
-Coloque na pasta [`prints/`](prints/): `servidor.png`, `wsdl-autores.png`, `wsdl-livros.png`, `cliente.png`,
+Coloque na pasta [`prints/`](prints/): `servidor.png`, `wsdl-biblioteca.png`, `cliente.png`,
 `cliente-xml.png` (opcional), `console.png` (opcional).

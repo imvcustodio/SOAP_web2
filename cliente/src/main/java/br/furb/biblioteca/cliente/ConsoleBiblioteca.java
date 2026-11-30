@@ -1,9 +1,8 @@
 package br.furb.biblioteca.cliente;
 
-import br.furb.biblioteca.cliente.ws.autor.Autor;
-import br.furb.biblioteca.cliente.ws.autor.AutorWebService;
-import br.furb.biblioteca.cliente.ws.livro.Livro;
-import br.furb.biblioteca.cliente.ws.livro.LivroWebService;
+import br.furb.biblioteca.cliente.ws.Autor;
+import br.furb.biblioteca.cliente.ws.BibliotecaWebService;
+import br.furb.biblioteca.cliente.ws.Livro;
 import jakarta.xml.ws.WebServiceException;
 import jakarta.xml.ws.soap.SOAPFaultException;
 
@@ -15,16 +14,15 @@ import static br.furb.biblioteca.cliente.Formatador.texto;
 /**
  * Interface de console (cliente SOAP) para o CRUD da biblioteca.
  * Toda validação é feita pelo servidor (setters do modelo); aqui só chamamos
- * os métodos dos serviços e exibimos o resultado ou a mensagem do SOAP Fault.
+ * os métodos do serviço e exibimos o resultado ou a mensagem do SOAP Fault.
  *
  * Uso: java br.furb.biblioteca.cliente.ConsoleBiblioteca [urlBase]
- * Padrão: http://localhost:8080/biblioteca  (WSDLs em /autores?wsdl e /livros?wsdl)
+ * Padrão: http://localhost:8080/biblioteca  (WSDL único em /biblioteca?wsdl)
  */
 public class ConsoleBiblioteca {
 
     private final Scanner in = new Scanner(System.in);
-    private final AutorWebService autorWs;
-    private final LivroWebService livroWs;
+    private final BibliotecaWebService biblioteca;
 
     @FunctionalInterface
     private interface Acao {
@@ -33,9 +31,7 @@ public class ConsoleBiblioteca {
 
     public ConsoleBiblioteca(String urlBase) {
         // stubs gerados pelo wsimport a partir do WSDL (ver ConexaoSoap)
-        ConexaoSoap conexao = new ConexaoSoap(urlBase);
-        autorWs = conexao.autores();
-        livroWs = conexao.livros();
+        biblioteca = new ConexaoSoap(urlBase).biblioteca();
     }
 
     public static void main(String[] args) {
@@ -43,7 +39,7 @@ public class ConsoleBiblioteca {
         try {
             new ConsoleBiblioteca(urlBase).iniciar();
         } catch (Exception e) {
-            System.out.println("Não foi possível conectar aos serviços em " + urlBase);
+            System.out.println("Não foi possível conectar ao serviço em " + urlBase);
             System.out.println("Motivo: " + e.getMessage());
         }
     }
@@ -125,12 +121,12 @@ public class ConsoleBiblioteca {
         String nome = lerTexto("Nome: ");
         String nacionalidade = lerTexto("Nacionalidade: ");
         int ano = lerInt("Ano de nascimento: ");
-        Autor autor = autorWs.cadastrarAutor(nome, nacionalidade, ano);
+        Autor autor = biblioteca.cadastrarAutor(nome, nacionalidade, ano);
         System.out.println("Autor cadastrado: " + texto(autor));
     }
 
     private void listarAutores() {
-        List<Autor> autores = autorWs.listarAutores();
+        List<Autor> autores = biblioteca.listarAutores();
         if (Formatador.vazio(autores)) {
             System.out.println("Nenhum autor cadastrado.");
             return;
@@ -142,7 +138,7 @@ public class ConsoleBiblioteca {
 
     private void buscarAutor() {
         int id = lerInt("ID do autor: ");
-        System.out.println(texto(autorWs.buscarAutor(id)));
+        System.out.println(texto(biblioteca.buscarAutor(id)));
     }
 
     private void atualizarAutor() {
@@ -150,23 +146,23 @@ public class ConsoleBiblioteca {
         String nome = lerTexto("Novo nome: ");
         String nacionalidade = lerTexto("Nova nacionalidade: ");
         int ano = lerInt("Novo ano de nascimento: ");
-        Autor autor = autorWs.atualizarAutor(id, nome, nacionalidade, ano);
+        Autor autor = biblioteca.atualizarAutor(id, nome, nacionalidade, ano);
         System.out.println("Autor atualizado: " + texto(autor));
     }
 
     private void excluirAutor() {
         int id = lerInt("ID do autor: ");
-        System.out.println(autorWs.excluirAutor(id));
+        System.out.println(biblioteca.excluirAutor(id));
     }
 
     private void listarLivrosDoAutor() {
         int id = lerInt("ID do autor: ");
-        List<br.furb.biblioteca.cliente.ws.autor.Livro> livros = autorWs.listarLivrosDoAutor(id);
+        List<Livro> livros = biblioteca.listarLivrosDoAutor(id);
         if (Formatador.vazio(livros)) {
             System.out.println("Este autor não possui livros.");
             return;
         }
-        for (br.furb.biblioteca.cliente.ws.autor.Livro l : livros) {
+        for (Livro l : livros) {
             System.out.println(texto(l));
         }
     }
@@ -177,7 +173,7 @@ public class ConsoleBiblioteca {
         String titulo = lerTexto("Título: ");
         int ano = lerInt("Ano de publicação: ");
         int qtd = lerInt("Quantidade de exemplares: ");
-        Livro livro = livroWs.cadastrarLivro(titulo, ano, qtd);
+        Livro livro = biblioteca.cadastrarLivro(titulo, ano, qtd);
         System.out.println("Livro cadastrado: " + texto(livro));
         vincularAutoresPeloId(livro.getId());
     }
@@ -190,16 +186,16 @@ public class ConsoleBiblioteca {
                 return;
             }
             executar(() -> {
-                Autor autor = autorWs.buscarAutor(idAutor);
+                Autor autor = biblioteca.buscarAutor(idAutor);
                 System.out.println("Autor encontrado: " + texto(autor));
-                Livro livro = livroWs.adicionarAutorAoLivro(idLivro, idAutor);
+                Livro livro = biblioteca.adicionarAutorAoLivro(idLivro, idAutor);
                 System.out.println("Autor vinculado: " + texto(livro));
             });
         }
     }
 
     private void listarLivros() {
-        List<Livro> livros = livroWs.listarLivros();
+        List<Livro> livros = biblioteca.listarLivros();
         if (Formatador.vazio(livros)) {
             System.out.println("Nenhum livro cadastrado.");
             return;
@@ -211,7 +207,7 @@ public class ConsoleBiblioteca {
 
     private void buscarLivro() {
         int id = lerInt("ID do livro: ");
-        System.out.println(texto(livroWs.buscarLivro(id)));
+        System.out.println(texto(biblioteca.buscarLivro(id)));
     }
 
     private void atualizarLivro() {
@@ -219,25 +215,25 @@ public class ConsoleBiblioteca {
         String titulo = lerTexto("Novo título: ");
         int ano = lerInt("Novo ano de publicação: ");
         int qtd = lerInt("Nova quantidade de exemplares: ");
-        Livro livro = livroWs.atualizarLivro(id, titulo, ano, qtd);
+        Livro livro = biblioteca.atualizarLivro(id, titulo, ano, qtd);
         System.out.println("Livro atualizado: " + texto(livro));
     }
 
     private void excluirLivro() {
         int id = lerInt("ID do livro: ");
-        System.out.println(livroWs.excluirLivro(id));
+        System.out.println(biblioteca.excluirLivro(id));
     }
 
     private void adicionarAutorAoLivro() {
         int idLivro = lerInt("ID do livro: ");
         int idAutor = lerInt("ID do autor: ");
-        System.out.println(texto(livroWs.adicionarAutorAoLivro(idLivro, idAutor)));
+        System.out.println(texto(biblioteca.adicionarAutorAoLivro(idLivro, idAutor)));
     }
 
     private void removerAutorDoLivro() {
         int idLivro = lerInt("ID do livro: ");
         int idAutor = lerInt("ID do autor: ");
-        System.out.println(texto(livroWs.removerAutorDoLivro(idLivro, idAutor)));
+        System.out.println(texto(biblioteca.removerAutorDoLivro(idLivro, idAutor)));
     }
 
     // ---------------------------------------------------------------- apoio

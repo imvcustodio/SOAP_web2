@@ -202,7 +202,7 @@ header.top{position:relative}
   <h3>XML real trafegado</h3>
   <pre class="xml" id="xmlView"></pre>
   <p class="muted" style="font-size:.88rem">Por baixo, isso é um <code>HTTP POST</code> para
-    <code>http://localhost:8080/biblioteca/livros</code> com <code>Content-Type: text/xml</code>.
+    <code>http://localhost:8080/biblioteca</code> com <code>Content-Type: text/xml</code>.
     Em caso de erro o servidor responde <b>HTTP 500</b> com um <code>&lt;S:Fault&gt;</code> no corpo.</p>
 </section>
 
@@ -212,8 +212,8 @@ header.top{position:relative}
   <h2>WSDL: o contrato do serviço</h2>
   <p><b>WSDL</b> (<i>Web Services Description Language</i>) é um XML que descreve <b>o quê</b> o serviço faz, <b>como</b>
     chamá‑lo e <b>onde</b> ele está. O JAX‑WS gera o nosso automaticamente a partir das anotações Java.
-    Acesse com o servidor rodando: <a href="http://localhost:8080/biblioteca/livros?wsdl">/livros?wsdl</a> e
-    <a href="http://localhost:8080/biblioteca/autores?wsdl">/autores?wsdl</a>.</p>
+    A biblioteca tem <b>um único serviço</b> e, portanto, <b>um único WSDL</b> com todas as operações de autores, livros e do N:N.
+    Acesse com o servidor rodando: <a href="http://localhost:8080/biblioteca?wsdl">/biblioteca?wsdl</a>.</p>
 
   <div class="wsdl-parts" style="margin-top:16px">
     <div class="wpart"><div><div class="tag">&lt;types&gt;</div><div class="q">o quê · dados</div></div>
@@ -223,13 +223,13 @@ header.top{position:relative}
     <div class="wpart"><div><div class="tag">&lt;message&gt;</div><div class="q">o quê · mensagens</div></div>
       <div>Mensagens de entrada e saída de cada operação: <code>cadastrarLivro</code> e <code>cadastrarLivroResponse</code>.</div></div>
     <div class="wpart"><div><div class="tag">&lt;portType&gt;</div><div class="q">o quê · interface</div></div>
-      <div>Conjunto abstrato de operações. Corresponde à interface <code>LivroWebService.java</code> (a SEI). Cada <code>@WebMethod</code> vira uma <code>&lt;operation&gt;</code>.</div></div>
+      <div>Conjunto abstrato de operações. Corresponde à interface <code>BibliotecaWebService.java</code> (a SEI). Cada <code>@WebMethod</code> vira uma <code>&lt;operation&gt;</code>.</div></div>
     <div class="wpart"><div><div class="tag">&lt;binding&gt;</div><div class="q">como</div></div>
       <div>Liga o portType a um protocolo: SOAP sobre HTTP, estilo <code>document</code>, uso <code>literal</code>
-      (vem de <code>@SOAPBinding(style = DOCUMENT, use = LITERAL)</code>). Nome gerado: <code>LivroPortBinding</code>.</div></div>
+      (vem de <code>@SOAPBinding(style = DOCUMENT, use = LITERAL)</code>). Nome gerado: <code>BibliotecaPortBinding</code>.</div></div>
     <div class="wpart"><div><div class="tag">&lt;service&gt; / &lt;port&gt;</div><div class="q">onde</div></div>
-      <div>Endereço real do serviço: <code>&lt;soap:address location="http://localhost:8080/biblioteca/livros"/&gt;</code>.
-      Os nomes <code>LivroService</code> e <code>LivroPort</code> vêm do <code>@WebService</code> da classe <code>LivroWebServiceImpl</code>.</div></div>
+      <div>Endereço real do serviço: <code>&lt;soap:address location="http://localhost:8080/biblioteca"/&gt;</code>.
+      Os nomes <code>BibliotecaService</code> e <code>BibliotecaPort</code> vêm do <code>@WebService</code> da classe <code>BibliotecaWebServiceImpl</code>.</div></div>
   </div>
 
   <h3>Document/literal × RPC</h3>
@@ -242,16 +242,16 @@ header.top{position:relative}
 <section id="fluxo">
   <div class="num">04</div>
   <h2>O caminho de uma chamada</h2>
-  <p class="muted">Exemplo: o cliente executa <code>livroWS.cadastrarLivro("O Hobbit", 1937, 4)</code>.
+  <p class="muted">Exemplo: o cliente executa <code>biblioteca.cadastrarLivro("O Hobbit", 1937, 4)</code>.
     Avance passo a passo.</p>
   <div class="flow" id="flow">
     <div class="node"><b>Cliente</b>BibliotecaCliente</div>
     <div class="node"><b>Stub / Proxy</b>gerado pelo wsimport</div>
     <div class="node"><b>HTTP POST</b>XML SOAP</div>
     <div class="node"><b>Endpoint</b>JAX‑WS runtime</div>
-    <div class="node"><b>Impl</b>LivroWebServiceImpl</div>
+    <div class="node"><b>Impl</b>BibliotecaWebServiceImpl</div>
     <div class="node"><b>Modelo</b>Livro (sets)</div>
-    <div class="node"><b>Controle</b>LivroController</div>
+    <div class="node"><b>Controle</b>LivroService</div>
   </div>
   <div class="card step-text" id="stepText" aria-live="polite"></div>
   <div class="flow-ctrl" style="margin-top:12px">
@@ -273,14 +273,14 @@ header.top{position:relative}
   <table>
     <thead><tr><th>Anotação / classe</th><th>Para que serve</th><th>Onde usamos</th></tr></thead>
     <tbody>
-      <tr><td><code>@WebService</code></td><td>Marca a interface (SEI) ou a classe (SIB) como Web Service; define namespace, nome do serviço e da porta.</td><td><code>AutorWebService</code>, <code>AutorWebServiceImpl</code>…</td></tr>
-      <tr><td><code>@SOAPBinding</code></td><td>Estilo da mensagem: <code>DOCUMENT</code>/<code>RPC</code> e <code>LITERAL</code>/<code>ENCODED</code>.</td><td>Interfaces SEI</td></tr>
+      <tr><td><code>@WebService</code></td><td>Marca a interface (SEI) ou a classe (SIB) como Web Service; define namespace, nome do serviço e da porta.</td><td><code>BibliotecaWebService</code>, <code>BibliotecaWebServiceImpl</code></td></tr>
+      <tr><td><code>@SOAPBinding</code></td><td>Estilo da mensagem: <code>DOCUMENT</code>/<code>RPC</code> e <code>LITERAL</code>/<code>ENCODED</code>.</td><td>Interface SEI</td></tr>
       <tr><td><code>@WebMethod</code></td><td>Expõe o método como operação SOAP.</td><td>Todos os métodos CRUD</td></tr>
       <tr><td><code>@WebParam</code></td><td>Dá nome ao parâmetro no XML (sem ele vira <code>arg0</code>, <code>arg1</code>…).</td><td><code>titulo</code>, <code>anoPublicacao</code>…</td></tr>
       <tr><td><code>@WebResult</code></td><td>Dá nome ao elemento de retorno (sem ele vira <code>return</code>).</td><td><code>livro</code>, <code>autor</code>, <code>mensagem</code></td></tr>
       <tr><td><code>Endpoint.publish(url, impl)</code></td><td>Sobe um servidor HTTP embutido e publica o serviço + WSDL.</td><td><code>BibliotecaPublisher</code></td></tr>
       <tr><td><code>wsimport</code></td><td>Ferramenta que lê o WSDL e gera as classes do cliente (interface do port, <code>Service</code>, <code>Autor</code>, <code>Livro</code>).</td><td><code>cliente/pom.xml</code> (jaxws-maven-plugin)</td></tr>
-      <tr><td><code>new LivroService().getLivroPort()</code></td><td>No cliente: cria o proxy (stub) que implementa a interface gerada; <code>BindingProvider</code> define o endereço.</td><td><code>ConexaoSoap</code></td></tr>
+      <tr><td><code>new BibliotecaService().getBibliotecaPort()</code></td><td>No cliente: cria o proxy (stub) que implementa a interface gerada; <code>BindingProvider</code> define o endereço.</td><td><code>ConexaoSoap</code></td></tr>
       <tr><td><code>SOAPFaultException</code></td><td>Exceção recebida pelo cliente quando o servidor devolve um <code>&lt;S:Fault&gt;</code>.</td><td>Testes de validação no cliente</td></tr>
     </tbody>
   </table>
@@ -296,9 +296,9 @@ header.top{position:relative}
   <div class="layers">
     <div class="layer"><div class="n">Cliente</div><div>Projeto <code>cliente/</code>: <code>BibliotecaCliente</code> (teste automático de todas as operações e 10 erros) e <code>ConsoleBiblioteca</code> (menu). Não importa classes do servidor: usa os stubs gerados do WSDL.</div></div>
     <div class="arrow">↓ XML SOAP sobre HTTP ↓</div>
-    <div class="layer"><div class="n">Serviço SOAP</div><div><code>service/AutorWebService</code> + <code>AutorWebServiceImpl</code>, <code>LivroWebService</code> + <code>LivroWebServiceImpl</code> — cada método do CRUD é uma operação SOAP.</div></div>
+    <div class="layer"><div class="n">Serviço SOAP</div><div><code>service/BibliotecaWebService</code> + <code>BibliotecaWebServiceImpl</code> — um único serviço (um único WSDL) para toda a biblioteca; cada método do CRUD é uma operação SOAP.</div></div>
     <div class="arrow">↓</div>
-    <div class="layer"><div class="n">Controle</div><div><code>controller/AutorController</code> e <code>LivroController</code> — CRUD em <code>Map&lt;Integer, …&gt;</code> simulando o banco de dados.</div></div>
+    <div class="layer"><div class="n">Controle</div><div><code>controller/AutorService</code> e <code>LivroService</code> — CRUD em <code>Map&lt;Integer, …&gt;</code> simulando o banco de dados.</div></div>
     <div class="arrow">↓</div>
     <div class="layer"><div class="n">Modelo</div><div><code>model/Autor</code> e <code>model/Livro</code> — validação de todos os campos nos <code>set</code>s, lançando exceções do pacote <code>exception</code>.</div></div>
   </div>
@@ -309,11 +309,11 @@ header.top{position:relative}
 
   <h3>Operações publicadas</h3>
   <div class="grid g2">
-    <div class="card"><b>AutorService</b> <span class="muted">/biblioteca/autores</span>
+    <div class="card"><b>BibliotecaService · Autor</b> <span class="muted">/biblioteca</span>
       <ul style="margin:.5em 0 0;padding-left:1.2em">
         <li><code>cadastrarAutor</code> (C)</li><li><code>buscarAutor</code>, <code>listarAutores</code> (R)</li>
         <li><code>atualizarAutor</code> (U)</li><li><code>excluirAutor</code> (D)</li><li><code>listarLivrosDoAutor</code></li></ul></div>
-    <div class="card"><b>LivroService</b> <span class="muted">/biblioteca/livros</span>
+    <div class="card"><b>BibliotecaService · Livro e N:N</b> <span class="muted">/biblioteca</span>
       <ul style="margin:.5em 0 0;padding-left:1.2em">
         <li><code>cadastrarLivro</code> (C)</li><li><code>buscarLivro</code>, <code>listarLivros</code> (R)</li>
         <li><code>atualizarLivro</code> (U)</li><li><code>excluirLivro</code> (D)</li>
@@ -478,13 +478,13 @@ renderEnv();
 
 // ---------- fluxo ----------
 const STEPS=[
-  [0,'O <b>cliente</b> chama <code>livroWS.cadastrarLivro(...)</code> como se fosse um método Java comum. Ele só conhece a interface <code>LivroWebService</code>.'],
-  [1,'O objeto <code>livroWS</code> é um <b>stub (proxy)</b> gerado pelo <code>wsimport</code> e obtido com <code>new LivroService().getLivroPort()</code>. Ele foi gerado a partir do WSDL e sabe o endereço e o formato das mensagens. O stub <b>serializa</b> os parâmetros em um envelope SOAP (XML) usando JAXB.'],
-  [2,'O envelope é enviado em um <b>HTTP POST</b> para <code>http://localhost:8080/biblioteca/livros</code> com <code>Content-Type: text/xml</code>.'],
+  [0,'O <b>cliente</b> chama <code>biblioteca.cadastrarLivro(...)</code> como se fosse um método Java comum. Ele só conhece a interface <code>BibliotecaWebService</code>.'],
+  [1,'O objeto <code>biblioteca</code> é um <b>stub (proxy)</b> gerado pelo <code>wsimport</code> e obtido com <code>new BibliotecaService().getBibliotecaPort()</code>. Ele foi gerado a partir do WSDL e sabe o endereço e o formato das mensagens. O stub <b>serializa</b> os parâmetros em um envelope SOAP (XML) usando JAXB.'],
+  [2,'O envelope é enviado em um <b>HTTP POST</b> para <code>http://localhost:8080/biblioteca</code> com <code>Content-Type: text/xml</code>.'],
   [3,'O <b>runtime JAX‑WS</b> (iniciado por <code>Endpoint.publish</code>) recebe o POST, lê o Body, descobre a operação pelo nome do elemento (<code>cadastrarLivro</code>) e <b>desserializa</b> os parâmetros para tipos Java.'],
-  [4,'O runtime invoca <code>LivroWebServiceImpl.cadastrarLivro(titulo, anoPublicacao, quantidadeExemplares)</code>, a implementação do serviço.'],
+  [4,'O runtime invoca <code>BibliotecaWebServiceImpl.cadastrarLivro(titulo, anoPublicacao, quantidadeExemplares)</code>, a implementação do serviço.'],
   [5,'A implementação cria <code>new Livro(...)</code>. O construtor chama os <b>sets</b>, que validam cada campo. Se algo for inválido, uma exceção é lançada e o runtime devolve um <code>&lt;S:Fault&gt;</code> com HTTP 500.'],
-  [6,'Com o objeto válido, <code>LivroController.inserir(livro)</code> gera o id e guarda no <code>Map</code>. O <code>Livro</code> retornado volta pelo mesmo caminho: é serializado em <code>cadastrarLivroResponse</code>, enviado na resposta HTTP 200, e o stub o converte de volta em um objeto <code>Livro</code> no cliente.']
+  [6,'Com o objeto válido, <code>LivroService.inserir(livro)</code> gera o id e guarda no <code>Map</code>. O <code>Livro</code> retornado volta pelo mesmo caminho: é serializado em <code>cadastrarLivroResponse</code>, enviado na resposta HTTP 200, e o stub o converte de volta em um objeto <code>Livro</code> no cliente.']
 ];
 let step=0;
 function renderFlow(){
@@ -504,8 +504,8 @@ const QA=[
   ['O que significa SOAP e o que ele é?','Simple Object Access Protocol. Um protocolo padronizado (W3C) de troca de mensagens em XML entre sistemas, independente de linguagem e plataforma.'],
   ['Quais são as partes de uma mensagem SOAP?','Envelope (raiz, obrigatório), Header (opcional: segurança, transação), Body (obrigatório: operação e dados) e Fault (dentro do Body, para erros).'],
   ['O que é o WSDL e para que serve?','É o contrato do serviço em XML. Descreve tipos (types), mensagens (message), operações (portType), protocolo (binding) e endereço (service/port). O cliente usa para gerar o stub.'],
-  ['Como vocês geraram o WSDL?','Automaticamente pelo JAX‑WS, a partir das anotações (@WebService, @WebMethod…). Ele fica disponível em http://localhost:8080/biblioteca/livros?wsdl quando o Endpoint é publicado.'],
-  ['Diferença entre SEI e SIB?','SEI (Service Endpoint Interface) é a interface com as operações, ex.: LivroWebService. SIB (Service Implementation Bean) é a classe que implementa, ex.: LivroWebServiceImpl, ligada por endpointInterface.'],
+  ['Como vocês geraram o WSDL?','Automaticamente pelo JAX‑WS, a partir das anotações (@WebService, @WebMethod…). Como a biblioteca tem um único serviço, existe um único WSDL, disponível em http://localhost:8080/biblioteca?wsdl quando o Endpoint é publicado.'],
+  ['Diferença entre SEI e SIB?','SEI (Service Endpoint Interface) é a interface com as operações, ex.: BibliotecaWebService. SIB (Service Implementation Bean) é a classe que implementa, ex.: BibliotecaWebServiceImpl, ligada por endpointInterface.'],
   ['O que acontece quando uma validação falha?','O set lança uma exceção (ex.: CampoObrigatorioException). O JAX‑WS converte em um SOAP Fault com a mensagem no faultstring e HTTP 500. O cliente recebe uma SOAPFaultException.'],
   ['Por que as classes modelo têm construtor sem parâmetros?','Porque o JAXB precisa instanciar o objeto vazio para converter o XML em objeto (e usa gets/sets para preencher e ler os campos).'],
   ['Como funciona o relacionamento entre Autor e Livro?','É N:N. Livro tem uma List<Autor>; um mesmo Autor pode estar na lista de vários livros. Operações: adicionarAutorAoLivro, removerAutorDoLivro e listarLivrosDoAutor.'],
@@ -514,7 +514,7 @@ const QA=[
   ['SOAP × REST: cite três diferenças.','SOAP é protocolo, só XML, contrato WSDL forte, erros via Fault, extensões WS‑*. REST é estilo arquitetural, usa recursos + verbos HTTP, geralmente JSON, erros por status HTTP, mais leve.'],
   ['Por que precisa da dependência jaxws-rt?','Desde o Java 11 o JAX‑WS foi removido do JDK. A biblioteca jaxws-rt (Eclipse Metro) traz a implementação, com pacotes jakarta.* (Jakarta EE).'],
   ['Qual o papel do Endpoint.publish?','Sobe um servidor HTTP embutido e publica a implementação do serviço em uma URL, gerando o WSDL automaticamente. Sem precisar de Tomcat/GlassFish.'],
-  ['Como o cliente consome o serviço?','O wsimport lê o WSDL e gera as classes (LivroService, LivroWebService, Livro…). O cliente faz new LivroService().getLivroPort() e recebe um proxy que implementa a interface e faz as chamadas SOAP; o endereço do servidor é definido no BindingProvider.']
+  ['Como o cliente consome o serviço?','O wsimport lê o WSDL e gera as classes (BibliotecaService, BibliotecaWebService, Autor, Livro…). O cliente faz new BibliotecaService().getBibliotecaPort() e recebe um proxy que implementa a interface e faz as chamadas SOAP; o endereço do servidor é definido no BindingProvider.']
 ];
 const cards=document.getElementById('cards');
 QA.forEach(([q,a],i)=>{

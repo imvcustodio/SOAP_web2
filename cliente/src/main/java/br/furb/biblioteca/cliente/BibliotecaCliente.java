@@ -1,9 +1,8 @@
 package br.furb.biblioteca.cliente;
 
-import br.furb.biblioteca.cliente.ws.autor.Autor;
-import br.furb.biblioteca.cliente.ws.autor.AutorWebService;
-import br.furb.biblioteca.cliente.ws.livro.Livro;
-import br.furb.biblioteca.cliente.ws.livro.LivroWebService;
+import br.furb.biblioteca.cliente.ws.Autor;
+import br.furb.biblioteca.cliente.ws.BibliotecaWebService;
+import br.furb.biblioteca.cliente.ws.Livro;
 import jakarta.xml.ws.WebServiceException;
 import jakarta.xml.ws.soap.SOAPFaultException;
 
@@ -16,7 +15,7 @@ import static br.furb.biblioteca.cliente.Formatador.texto;
  * N:N e os casos de erro (que voltam do servidor como SOAP Fault).
  *
  * Argumentos opcionais: [urlBase] [xml]
- *   urlBase  padrão http://localhost:8080/biblioteca
+ *   urlBase  endpoint do serviço, padrão http://localhost:8080/biblioteca
  *   xml      imprime os envelopes SOAP enviados e recebidos
  */
 public class BibliotecaCliente {
@@ -45,73 +44,72 @@ public class BibliotecaCliente {
     }
 
     private static void executarTestes(String urlBase) {
-        ConexaoSoap conexao = new ConexaoSoap(urlBase);
-        AutorWebService autorWS = conexao.autores();
-        LivroWebService livroWS = conexao.livros();
+        // Um único port (do único WSDL) atende autores, livros e o N:N
+        BibliotecaWebService biblioteca = new ConexaoSoap(urlBase).biblioteca();
         System.out.println("Servidor: " + urlBase);
 
         titulo("AUTOR - CREATE (cadastrarAutor)");
-        Autor tolkien = autorWS.cadastrarAutor("J. R. R. Tolkien", "Britânica", 1892);
-        Autor gaiman = autorWS.cadastrarAutor("Neil Gaiman", "Britânica", 1960);
-        Autor pratchett = autorWS.cadastrarAutor("Terry Pratchett", "Britânica", 1948);
+        Autor tolkien = biblioteca.cadastrarAutor("J. R. R. Tolkien", "Britânica", 1892);
+        Autor gaiman = biblioteca.cadastrarAutor("Neil Gaiman", "Britânica", 1960);
+        Autor pratchett = biblioteca.cadastrarAutor("Terry Pratchett", "Britânica", 1948);
         System.out.println("Cadastrado: " + texto(tolkien));
         System.out.println("Cadastrado: " + texto(gaiman));
         System.out.println("Cadastrado: " + texto(pratchett));
 
         titulo("AUTOR - READ (buscarAutor / listarAutores)");
-        System.out.println("Busca id " + gaiman.getId() + ": " + texto(autorWS.buscarAutor(gaiman.getId())));
-        imprimirAutores(autorWS.listarAutores());
+        System.out.println("Busca id " + gaiman.getId() + ": " + texto(biblioteca.buscarAutor(gaiman.getId())));
+        imprimirAutores(biblioteca.listarAutores());
 
         titulo("AUTOR - UPDATE (atualizarAutor)");
-        System.out.println("Atualizado: " + texto(autorWS.atualizarAutor(tolkien.getId(), "John Ronald Reuel Tolkien", "Britânica", 1892)));
+        System.out.println("Atualizado: " + texto(biblioteca.atualizarAutor(tolkien.getId(), "John Ronald Reuel Tolkien", "Britânica", 1892)));
 
         titulo("LIVRO - CREATE (cadastrarLivro)");
-        Livro hobbit = livroWS.cadastrarLivro("O Hobbit", 1937, 4);
-        Livro belasMaldicoes = livroWS.cadastrarLivro("Belas Maldições", 1990, 2);
+        Livro hobbit = biblioteca.cadastrarLivro("O Hobbit", 1937, 4);
+        Livro belasMaldicoes = biblioteca.cadastrarLivro("Belas Maldições", 1990, 2);
         System.out.println("Cadastrado: " + texto(hobbit));
         System.out.println("Cadastrado: " + texto(belasMaldicoes));
 
         titulo("RELACIONAMENTO N:N (adicionarAutorAoLivro)");
-        livroWS.adicionarAutorAoLivro(hobbit.getId(), tolkien.getId());
-        livroWS.adicionarAutorAoLivro(belasMaldicoes.getId(), gaiman.getId());
-        System.out.println(texto(livroWS.adicionarAutorAoLivro(belasMaldicoes.getId(), pratchett.getId())));
+        biblioteca.adicionarAutorAoLivro(hobbit.getId(), tolkien.getId());
+        biblioteca.adicionarAutorAoLivro(belasMaldicoes.getId(), gaiman.getId());
+        System.out.println(texto(biblioteca.adicionarAutorAoLivro(belasMaldicoes.getId(), pratchett.getId())));
         System.out.println("Livros do autor " + gaiman.getNome() + ":");
-        for (br.furb.biblioteca.cliente.ws.autor.Livro l : autorWS.listarLivrosDoAutor(gaiman.getId())) {
+        for (Livro l : biblioteca.listarLivrosDoAutor(gaiman.getId())) {
             System.out.println("  " + texto(l));
         }
 
         titulo("LIVRO - READ (buscarLivro / listarLivros)");
-        System.out.println("Busca id " + hobbit.getId() + ": " + texto(livroWS.buscarLivro(hobbit.getId())));
-        imprimirLivros(livroWS.listarLivros());
+        System.out.println("Busca id " + hobbit.getId() + ": " + texto(biblioteca.buscarLivro(hobbit.getId())));
+        imprimirLivros(biblioteca.listarLivros());
 
         titulo("LIVRO - UPDATE (atualizarLivro)");
-        System.out.println("Atualizado: " + texto(livroWS.atualizarLivro(hobbit.getId(), "O Hobbit - Edição Ilustrada", 1937, 10)));
+        System.out.println("Atualizado: " + texto(biblioteca.atualizarLivro(hobbit.getId(), "O Hobbit - Edição Ilustrada", 1937, 10)));
 
         titulo("RELACIONAMENTO N:N (removerAutorDoLivro)");
-        System.out.println(texto(livroWS.removerAutorDoLivro(belasMaldicoes.getId(), pratchett.getId())));
+        System.out.println(texto(biblioteca.removerAutorDoLivro(belasMaldicoes.getId(), pratchett.getId())));
 
         titulo("DELETE (excluirLivro / excluirAutor)");
-        System.out.println(livroWS.excluirLivro(belasMaldicoes.getId()));
-        System.out.println(autorWS.excluirAutor(pratchett.getId()));
-        imprimirLivros(livroWS.listarLivros());
-        imprimirAutores(autorWS.listarAutores());
+        System.out.println(biblioteca.excluirLivro(belasMaldicoes.getId()));
+        System.out.println(biblioteca.excluirAutor(pratchett.getId()));
+        imprimirLivros(biblioteca.listarLivros());
+        imprimirAutores(biblioteca.listarAutores());
 
         titulo("VALIDAÇÕES - erros retornados como SOAP Fault");
-        testarErro("Nome em branco", () -> autorWS.cadastrarAutor("   ", "Brasileira", 1950));
-        testarErro("Ano de nascimento no futuro", () -> autorWS.cadastrarAutor("Fulano de Tal", "Brasileira", 3000));
-        testarErro("Nacionalidade nula", () -> autorWS.cadastrarAutor("Fulano de Tal", null, 1950));
-        testarErro("Título em branco", () -> livroWS.cadastrarLivro("", 2000, 1));
-        testarErro("Ano de publicação inválido", () -> livroWS.cadastrarLivro("Livro X", 1000, 1));
-        testarErro("Exemplares negativos", () -> livroWS.cadastrarLivro("Livro Y", 2000, -5));
-        testarErro("Livro inexistente", () -> livroWS.buscarLivro(999));
-        testarErro("Autor inexistente", () -> autorWS.excluirAutor(999));
-        testarErro("Autor já vinculado", () -> livroWS.adicionarAutorAoLivro(hobbit.getId(), tolkien.getId()));
-        testarErro("Vincular autor inexistente", () -> livroWS.adicionarAutorAoLivro(hobbit.getId(), 999));
+        testarErro("Nome em branco", () -> biblioteca.cadastrarAutor("   ", "Brasileira", 1950));
+        testarErro("Ano de nascimento no futuro", () -> biblioteca.cadastrarAutor("Fulano de Tal", "Brasileira", 3000));
+        testarErro("Nacionalidade nula", () -> biblioteca.cadastrarAutor("Fulano de Tal", null, 1950));
+        testarErro("Título em branco", () -> biblioteca.cadastrarLivro("", 2000, 1));
+        testarErro("Ano de publicação inválido", () -> biblioteca.cadastrarLivro("Livro X", 1000, 1));
+        testarErro("Exemplares negativos", () -> biblioteca.cadastrarLivro("Livro Y", 2000, -5));
+        testarErro("Livro inexistente", () -> biblioteca.buscarLivro(999));
+        testarErro("Autor inexistente", () -> biblioteca.excluirAutor(999));
+        testarErro("Autor já vinculado", () -> biblioteca.adicionarAutorAoLivro(hobbit.getId(), tolkien.getId()));
+        testarErro("Vincular autor inexistente", () -> biblioteca.adicionarAutorAoLivro(hobbit.getId(), 999));
 
         titulo("LIMPEZA - remove os registros criados por este teste");
-        System.out.println(livroWS.excluirLivro(hobbit.getId()));
-        System.out.println(autorWS.excluirAutor(tolkien.getId()));
-        System.out.println(autorWS.excluirAutor(gaiman.getId()));
+        System.out.println(biblioteca.excluirLivro(hobbit.getId()));
+        System.out.println(biblioteca.excluirAutor(tolkien.getId()));
+        System.out.println(biblioteca.excluirAutor(gaiman.getId()));
 
         System.out.println(falhas == 0
                 ? "\nTodos os testes foram executados com sucesso."

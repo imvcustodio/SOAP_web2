@@ -313,7 +313,7 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
       <ul style="padding-left:1.1em;margin:.4em 0">
         <li><b>LinkedHashMap</b> mantém a ordem de inserção, então a listagem sai na ordem do cadastro.</li>
         <li><b>proximoId</b> é um contador que imita o <code>AUTO_INCREMENT</code> do banco.</li>
-        <li><b>Singleton</b> (<code>getInstancia()</code>): existe um único controller, então todos os serviços enxergam os mesmos dados.</li>
+        <li><b>Singleton</b> (<code>getInstancia()</code>): existe uma única instância de cada controle (<code>AutorService</code>, <code>LivroService</code>), então todas as operações do Web Service enxergam os mesmos dados.</li>
         <li>Os dados ficam na memória: <b>ao parar o servidor, tudo é perdido</b>.</li>
       </ul>
     </div>
@@ -329,7 +329,7 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
   <div class="stack" id="layers" style="margin-top:16px">
     <button type="button" class="layer" data-l="0"><span class="nm">Cliente</span><span>Projeto separado que consome o serviço pelos stubs gerados do WSDL</span><span class="pk">cliente/</span></button>
     <div class="conn">rede · XML SOAP via HTTP POST · fronteira entre os dois projetos</div>
-    <button type="button" class="layer" data-l="1"><span class="nm">Publisher</span><span>Sobe o servidor HTTP e publica os serviços</span><span class="pk">servidor/…/publisher</span></button>
+    <button type="button" class="layer" data-l="1"><span class="nm">Publisher</span><span>Sobe o servidor HTTP e publica o serviço único</span><span class="pk">servidor/…/publisher</span></button>
     <div class="conn">entrega a requisição</div>
     <button type="button" class="layer" data-l="2"><span class="nm">Serviço SOAP</span><span>Define as operações e repassa ao controle</span><span class="pk">servidor/…/service</span></button>
     <div class="conn">chama</div>
@@ -366,7 +366,7 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
     <div class="contract">
       <span class="arr">publica ↓</span>
       <b>Contrato WSDL</b>
-      <small>autores.wsdl + .xsd<br>livros.wsdl + .xsd</small>
+      <small>biblioteca.wsdl + .xsd<br>(um único contrato)</small>
       <span class="arr">↓ wsimport gera</span>
     </div>
     <div class="proj">
@@ -383,7 +383,7 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
         ├── ConsoleBiblioteca
         └── Formatador
 <span class="d">target/generated-sources/wsimport/</span>
-<span class="d">  …/ws/autor  …/ws/livro  (gerado)</span></div>
+<span class="d">  …/cliente/ws  (gerado)</span></div>
     </div>
   </div>
 
@@ -392,20 +392,20 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
   <div class="tw"><table>
     <thead><tr><th>No servidor (Java)</th><th>No WSDL / XSD</th><th>No cliente (gerado pelo wsimport)</th></tr></thead>
     <tbody>
-      <tr><td><code>interface LivroWebService</code> (SEI)</td><td><code>&lt;portType name="LivroWebService"&gt;</code></td><td><code>interface ws.livro.LivroWebService</code></td></tr>
-      <tr><td><code>serviceName = "LivroService"</code></td><td><code>&lt;service name="LivroService"&gt;</code></td><td><code>class LivroService extends Service</code></td></tr>
-      <tr><td><code>portName = "LivroPort"</code></td><td><code>&lt;port name="LivroPort"&gt;</code></td><td>método <code>getLivroPort()</code></td></tr>
+      <tr><td><code>interface BibliotecaWebService</code> (SEI)</td><td><code>&lt;portType name="BibliotecaWebService"&gt;</code></td><td><code>interface ws.BibliotecaWebService</code></td></tr>
+      <tr><td><code>serviceName = "BibliotecaService"</code></td><td><code>&lt;service name="BibliotecaService"&gt;</code></td><td><code>class BibliotecaService extends Service</code></td></tr>
+      <tr><td><code>portName = "BibliotecaPort"</code></td><td><code>&lt;port name="BibliotecaPort"&gt;</code></td><td>método <code>getBibliotecaPort()</code></td></tr>
       <tr><td><code>@WebMethod cadastrarLivro</code></td><td><code>&lt;operation name="cadastrarLivro"&gt;</code></td><td>método <code>cadastrarLivro(...)</code> + classes <code>CadastrarLivro</code>/<code>CadastrarLivroResponse</code></td></tr>
       <tr><td><code>@WebParam(name = "titulo")</code></td><td><code>&lt;xs:element name="titulo"&gt;</code></td><td>parâmetro <code>String titulo</code></td></tr>
-      <tr><td><code>model.Livro</code> (com validação)</td><td><code>&lt;xs:complexType name="livro"&gt;</code></td><td><code>ws.livro.Livro</code> (só dados, sem validação)</td></tr>
+      <tr><td><code>model.Livro</code> (com validação)</td><td><code>&lt;xs:complexType name="livro"&gt;</code></td><td><code>ws.Livro</code> (só dados, sem validação)</td></tr>
       <tr><td><code>targetNamespace = "http://biblioteca.furb.br/"</code></td><td><code>targetNamespace</code></td><td><code>package-info.java</code> com o mesmo namespace</td></tr>
-      <tr><td><code>Endpoint.publish(".../livros")</code></td><td><code>&lt;soap:address location="…/livros"/&gt;</code></td><td><code>BindingProvider.ENDPOINT_ADDRESS_PROPERTY</code></td></tr>
+      <tr><td><code>Endpoint.publish(".../biblioteca")</code></td><td><code>&lt;soap:address location="…/biblioteca"/&gt;</code></td><td><code>BindingProvider.ENDPOINT_ADDRESS_PROPERTY</code></td></tr>
       <tr><td><code>throw new ValorInvalidoException(...)</code></td><td><code>&lt;S:Fault&gt;</code> na resposta</td><td><code>SOAPFaultException</code></td></tr>
     </tbody>
   </table></div>
-  <div class="callout">Por que existem <code>ws.autor.Livro</code> e <code>ws.livro.Livro</code>? Cada WSDL descreve os tipos que usa, e o
-    wsimport gera um pacote por WSDL. O serviço de autores também devolve livros (<code>listarLivrosDoAutor</code>), então os dois
-    pacotes têm suas versões de <code>Autor</code> e <code>Livro</code>. Têm os mesmos campos; só o pacote muda.</div>
+  <div class="callout">Por que um único WSDL? O tema do projeto é <b>uma biblioteca</b>: autores, livros e o N:N fazem parte do mesmo
+    domínio, então são expostos por <b>um único serviço</b> (<code>BibliotecaService</code>). Isso gera um só contrato, um só endpoint e,
+    no cliente, um só pacote (<code>ws</code>) com uma única versão de <code>Autor</code> e <code>Livro</code>.</div>
 </div></section>
 
 <!-- ============ REGRAS DE CONEXÃO ============ -->
@@ -424,7 +424,7 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
       <p>O nome do elemento no Body (<code>&lt;ns2:cadastrarLivro&gt;</code>) diz qual método chamar; os filhos (<code>&lt;titulo&gt;</code>…) são os parâmetros, nomeados por <code>@WebParam</code>.</p>
       <div class="brk">Renomeou no servidor sem atualizar o cliente: a operação não é encontrada, ou o parâmetro chega vazio (<code>null</code>/<code>0</code>) e cai na validação.</div></div>
     <div class="rule"><div class="rn">REGRA 4</div><h4>O endereço certo (endpoint)</h4>
-      <p>Servidor publica em <code>http://localhost:8080/biblioteca/livros</code>. Cliente aponta para lá com <code>BindingProvider.ENDPOINT_ADDRESS_PROPERTY</code> (padrão em <code>ConexaoSoap</code>, troque com <code>-Dservidor.url=…</code>).</p>
+      <p>Servidor publica em <code>http://localhost:8080/biblioteca</code>. Cliente aponta para lá com <code>BindingProvider.ENDPOINT_ADDRESS_PROPERTY</code> (padrão em <code>ConexaoSoap</code>, troque com <code>-Dservidor.url=…</code>).</p>
       <div class="brk">Servidor desligado ou URL errada: <code>ConnectException</code> / HTTP 404. O cliente mostra “Não foi possível falar com o servidor”.</div></div>
     <div class="rule"><div class="rn">REGRA 5</div><h4>Mesmo estilo: document/literal wrapped</h4>
       <p>Servidor: <code>@SOAPBinding(DOCUMENT, LITERAL)</code>. WSDL: <code>&lt;soap:binding style="document"&gt;</code> e <code>use="literal"</code>. Cliente: o wsimport gera <code>@RequestWrapper</code>/<code>@ResponseWrapper</code>.</p>
@@ -451,16 +451,16 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
     <div class="panel"><div class="label">No build (mvn compile do cliente)</div>
       <ol class="steps" style="margin-top:10px">
         <li><div>Maven entra na fase <code>generate-sources</code>.</div></li>
-        <li><div>O <code>jaxws-maven-plugin</code> roda o <code>wsimport</code> em <code>autores.wsdl</code> e <code>livros.wsdl</code>.</div></li>
+        <li><div>O <code>jaxws-maven-plugin</code> roda o <code>wsimport</code> no contrato único <code>biblioteca.wsdl</code>.</div></li>
         <li><div>Classes Java são escritas em <code>target/generated-sources/wsimport</code>.</div></li>
         <li><div>O compilador compila essas classes junto com <code>ConexaoSoap</code>, <code>BibliotecaCliente</code> e <code>ConsoleBiblioteca</code>.</div></li>
       </ol></div>
     <div class="panel"><div class="label">Na execução (cada chamada)</div>
       <ol class="steps" style="margin-top:10px">
-        <li><div><code>new LivroService().getLivroPort()</code> cria o stub e <code>ConexaoSoap</code> define o endereço.</div></li>
-        <li><div><code>livroWS.cadastrarLivro("O Hobbit", 1937, 4)</code>: o stub monta o envelope XML via JAXB.</div></li>
-        <li><div><code>HTTP POST</code> para <code>/biblioteca/livros</code>; o servidor executa Impl → modelo → controller.</div></li>
-        <li><div>Resposta XML volta e o stub a converte num objeto <code>ws.livro.Livro</code>, ou lança <code>SOAPFaultException</code>.</div></li>
+        <li><div><code>new BibliotecaService().getBibliotecaPort()</code> cria o stub e <code>ConexaoSoap</code> define o endereço.</div></li>
+        <li><div><code>biblioteca.cadastrarLivro("O Hobbit", 1937, 4)</code>: o stub monta o envelope XML via JAXB.</div></li>
+        <li><div><code>HTTP POST</code> para <code>/biblioteca</code>; o servidor executa Impl → modelo → controller.</div></li>
+        <li><div>Resposta XML volta e o stub a converte num objeto <code>ws.Livro</code>, ou lança <code>SOAPFaultException</code>.</div></li>
       </ol></div>
   </div>
 </div></section>
@@ -585,7 +585,7 @@ footer{padding-block:36px 56px;color:var(--ink-2);font-size:.88rem}
   <h3>Como uma exceção vira um erro SOAP</h3>
   <ol class="steps">
     <li><div>O cliente manda <code>cadastrarAutor</code> com <code>nome = "   "</code>.</div></li>
-    <li><div><code>AutorWebServiceImpl</code> faz <code>new Autor(nome, …)</code>; o construtor chama <code>setNome</code>.</div></li>
+    <li><div><code>BibliotecaWebServiceImpl</code> faz <code>new Autor(nome, …)</code>; o construtor chama <code>setNome</code>.</div></li>
     <li><div><code>setNome</code> vê o texto em branco e lança <code>CampoObrigatorioException</code>.</div></li>
     <li><div>O runtime JAX‑WS captura a exceção e devolve <b>HTTP 500</b> com um <code>&lt;S:Fault&gt;</code>; a mensagem da exceção vai no <code>&lt;faultstring&gt;</code>.</div></li>
     <li><div>No cliente, o stub lança <code>SOAPFaultException</code>; o teste lê <code>e.getFault().getFaultString()</code> e imprime <code>[OK]</code>.</div></li>
@@ -642,8 +642,8 @@ cd SOAP_web2</pre><button type="button">Copiar</button></div></div></li>
     <li><div><b>Subir o servidor</b> (terminal 1, deixe aberto). Print: <code>servidor.png</code>.
       <div class="copy" style="margin-top:8px"><pre class="code">cd servidor
 mvn compile exec:exec</pre><button type="button">Copiar</button></div></div></li>
-    <li><div><b>Abrir os WSDLs</b> no navegador. Prints: <code>wsdl-autores.png</code>, <code>wsdl-livros.png</code>.<br>
-      <code>http://localhost:8080/biblioteca/autores?wsdl</code><br><code>http://localhost:8080/biblioteca/livros?wsdl</code></div></li>
+    <li><div><b>Abrir o WSDL</b> (único) no navegador. Print: <code>wsdl-biblioteca.png</code>.<br>
+      <code>http://localhost:8080/biblioteca?wsdl</code></div></li>
     <li><div><b>Rodar o teste automático do cliente</b> (terminal 2). O primeiro <code>compile</code> já roda o wsimport. Print: <code>cliente.png</code>.
       <div class="copy" style="margin-top:8px"><pre class="code">cd cliente
 mvn compile exec:exec</pre><button type="button">Copiar</button></div></div></li>
@@ -728,10 +728,10 @@ git push</pre><button type="button">Copiar</button></div></div></li>
     <dt>UDDI</dt><dd>Registro para publicar e descobrir Web Services. Não usado no projeto.</dd>
     <dt>JAX‑WS</dt><dd>Jakarta XML Web Services: API Java para criar e consumir serviços SOAP.</dd>
     <dt>JAXB</dt><dd>Jakarta XML Binding: converte objetos Java em XML e vice‑versa.</dd>
-    <dt>SEI</dt><dd>Service Endpoint Interface: a interface Java com as operações (<code>LivroWebService</code>).</dd>
-    <dt>SIB</dt><dd>Service Implementation Bean: a classe que implementa a SEI (<code>LivroWebServiceImpl</code>).</dd>
+    <dt>SEI</dt><dd>Service Endpoint Interface: a interface Java com as operações (<code>BibliotecaWebService</code>).</dd>
+    <dt>SIB</dt><dd>Service Implementation Bean: a classe que implementa a SEI (<code>BibliotecaWebServiceImpl</code>).</dd>
     <dt>Stub / Proxy</dt><dd>Objeto no cliente que implementa a interface gerada e transforma chamadas Java em mensagens SOAP.</dd>
-    <dt>Endpoint</dt><dd>Endereço onde o serviço recebe mensagens (<code>http://localhost:8080/biblioteca/livros</code>).</dd>
+    <dt>Endpoint</dt><dd>Endereço onde o serviço recebe mensagens (<code>http://localhost:8080/biblioteca</code>).</dd>
     <dt>Namespace</dt><dd>Identificador (URI) que evita conflito de nomes no XML: <code>http://biblioteca.furb.br/</code>.</dd>
     <dt>QName</dt><dd>Nome qualificado = namespace + nome local; usado no cliente para achar serviço e porta.</dd>
     <dt>document/literal</dt><dd>Estilo em que o Body leva um documento XML validável pelo XSD; padrão do JAX‑WS.</dd>
@@ -794,10 +794,10 @@ function hlJava(src){
 
 /* ---------- camadas ---------- */
 const LAYERS=[
- {t:"Cliente — projeto cliente/ (separado)",d:"Projeto Maven próprio, que <b>não importa nenhuma classe do servidor</b>. O <code>wsimport</code> lê o WSDL e gera os stubs (<code>LivroService</code>, <code>LivroWebService</code>, <code>Livro</code>…). <code>ConexaoSoap</code> cria os ports e aponta para o endereço do servidor; <code>BibliotecaCliente</code> roda o teste automático e <code>ConsoleBiblioteca</code> oferece um menu interativo. Erros chegam como <code>SOAPFaultException</code>.",f:"cliente/src/main/java/br/furb/biblioteca/cliente/"},
- {t:"Publisher — BibliotecaPublisher",d:"Primeira peça do projeto servidor. Carrega dados iniciais (2 autores, 2 livros), cria os endpoints com <code>Endpoint.create(impl)</code>, define um executor de <b>uma thread</b> (as requisições são atendidas em ordem, porque <code>HashMap</code> não é thread‑safe) e publica em <code>/biblioteca/autores</code> e <code>/biblioteca/livros</code>. O WSDL é gerado nesse momento.",f:"servidor/src/main/java/br/furb/biblioteca/publisher/"},
- {t:"Serviço SOAP — SEI + Impl",d:"A <b>interface</b> (<code>LivroWebService</code>) define as operações com <code>@WebMethod</code> e nomeia parâmetros com <code>@WebParam</code>; vira o <code>portType</code> do WSDL. A <b>implementação</b> (<code>LivroWebServiceImpl</code>) constrói o objeto modelo a partir dos parâmetros (o que dispara as validações) e chama o controller. Não tem regra de negócio própria.",f:"servidor/src/main/java/br/furb/biblioteca/service/"},
- {t:"Controle — AutorController / LivroController",d:"Faz o <b>CRUD</b> sobre um <code>LinkedHashMap&lt;Integer, …&gt;</code> que simula a tabela. Gera ids, lança <code>RegistroNaoEncontradoException</code> quando o id não existe e aplica as <b>regras de negócio</b>: não vincular o mesmo autor duas vezes, não remover autor que não está no livro, remover o autor de todos os livros ao excluí‑lo.",f:"servidor/src/main/java/br/furb/biblioteca/controller/"},
+ {t:"Cliente — projeto cliente/ (separado)",d:"Projeto Maven próprio, que <b>não importa nenhuma classe do servidor</b>. O <code>wsimport</code> lê o WSDL e gera os stubs (<code>BibliotecaService</code>, <code>BibliotecaWebService</code>, <code>Autor</code>, <code>Livro</code>…). <code>ConexaoSoap</code> cria o port e aponta para o endereço do servidor; <code>BibliotecaCliente</code> roda o teste automático e <code>ConsoleBiblioteca</code> oferece um menu interativo. Erros chegam como <code>SOAPFaultException</code>.",f:"cliente/src/main/java/br/furb/biblioteca/cliente/"},
+ {t:"Publisher — BibliotecaPublisher",d:"Primeira peça do projeto servidor. Carrega dados iniciais (2 autores, 2 livros), cria o endpoint com <code>Endpoint.create(impl)</code>, define um executor de <b>uma thread</b> (as requisições são atendidas em ordem, porque <code>HashMap</code> não é thread‑safe) e publica um único serviço em <code>/biblioteca</code>. O WSDL (único) é gerado nesse momento.",f:"servidor/src/main/java/br/furb/biblioteca/publisher/"},
+ {t:"Serviço SOAP — SEI + Impl",d:"A <b>interface</b> (<code>BibliotecaWebService</code>) define as operações com <code>@WebMethod</code> e nomeia parâmetros com <code>@WebParam</code>; vira o <code>portType</code> do WSDL. A <b>implementação</b> (<code>BibliotecaWebServiceImpl</code>) constrói o objeto modelo a partir dos parâmetros (o que dispara as validações) e chama o controller. Não tem regra de negócio própria.",f:"servidor/src/main/java/br/furb/biblioteca/service/"},
+ {t:"Controle — AutorService / LivroService",d:"Faz o <b>CRUD</b> sobre um <code>LinkedHashMap&lt;Integer, …&gt;</code> que simula a tabela. Gera ids, lança <code>RegistroNaoEncontradoException</code> quando o id não existe e aplica as <b>regras de negócio</b>: não vincular o mesmo autor duas vezes, não remover autor que não está no livro, remover o autor de todos os livros ao excluí‑lo.",f:"servidor/src/main/java/br/furb/biblioteca/controller/"},
  {t:"Modelo — Autor / Livro (+ exceções)",d:"Classes com os atributos, construtor vazio (exigido pelo JAXB), construtor completo e getters/setters. <b>Todo set valida</b> o valor e lança <code>CampoObrigatorioException</code> ou <code>ValorInvalidoException</code>. <code>Livro</code> tem <code>List&lt;Autor&gt; autores</code>, que implementa o N:N.",f:"servidor/src/main/java/br/furb/biblioteca/model/ · exception/"}
 ];
 function showLayer(i){
@@ -907,13 +907,13 @@ public class ValorInvalidoException extends IllegalArgumentException {
     }
     // ... setQuantidadeExemplares, setAutores, getters, toString
 }`},
- {tab:"Controllers",path:SV+"controller/LivroController.java",lang:"java",why:"CRUD sobre o Map e regras de negócio.",pts:["<b>Singleton</b>: construtor privado + <code>getInstancia()</code>.","<code>buscarPorId</code> é reaproveitado por atualizar, excluir e vincular: um só lugar lança “não encontrado”.","<code>AutorController.excluir</code> chama <code>removerAutorDeTodosOsLivros</code>."],
-  code:`public class LivroController {
-    private static final LivroController INSTANCIA = new LivroController();
+ {tab:"Controllers",path:SV+"controller/LivroService.java",lang:"java",why:"CRUD sobre o Map e regras de negócio.",pts:["<b>Singleton</b>: construtor privado + <code>getInstancia()</code>.","<code>buscarPorId</code> é reaproveitado por atualizar, excluir e vincular: um só lugar lança “não encontrado”.","<code>AutorService.excluir</code> chama <code>removerAutorDeTodosOsLivros</code>."],
+  code:`public class LivroService {
+    private static final LivroService INSTANCIA = new LivroService();
     private final Map<Integer, Livro> livros = new LinkedHashMap<>();
     private int proximoId = 1;
 
-    public static LivroController getInstancia() { return INSTANCIA; }
+    public static LivroService getInstancia() { return INSTANCIA; }
 
     public Livro inserir(Livro livro) {                       // CREATE
         livro.setId(proximoId++);
@@ -944,17 +944,20 @@ public class ValorInvalidoException extends IllegalArgumentException {
 
     public Livro adicionarAutor(int idLivro, int idAutor) {    // N:N
         Livro livro = buscarPorId(idLivro);
-        Autor autor = AutorController.getInstancia().buscarPorId(idAutor);
+        Autor autor = AutorService.getInstancia().buscarPorId(idAutor);
         // lança RegraNegocioException se já estiver vinculado
         livro.getAutores().add(autor);
         return livro;
     }
 }`},
- {tab:"SEI",path:SV+"service/LivroWebService.java",lang:"java",why:"Interface que define o contrato SOAP.",pts:["<code>@WebService</code> + namespace <code>http://biblioteca.furb.br/</code>.","<code>@SOAPBinding(DOCUMENT, LITERAL)</code>: estilo recomendado para objetos complexos.","<code>@WebParam</code>/<code>@WebResult</code> dão nomes legíveis ao XML (senão seriam <code>arg0</code> e <code>return</code>)."],
-  code:`@WebService(name = "LivroWebService", targetNamespace = BibliotecaNamespace.NS)
+ {tab:"SEI",path:SV+"service/BibliotecaWebService.java",lang:"java",why:"Interface única que define o contrato SOAP de toda a biblioteca.",pts:["<code>@WebService</code> + namespace <code>http://biblioteca.furb.br/</code>.","<code>@SOAPBinding(DOCUMENT, LITERAL)</code>: estilo recomendado para objetos complexos.","<code>@WebParam</code>/<code>@WebResult</code> dão nomes legíveis ao XML (senão seriam <code>arg0</code> e <code>return</code>)."],
+  code:`@WebService(name = "BibliotecaWebService", targetNamespace = BibliotecaNamespace.NS)
 @SOAPBinding(style = SOAPBinding.Style.DOCUMENT, use = SOAPBinding.Use.LITERAL)
-public interface LivroWebService {
+public interface BibliotecaWebService {
 
+    // AUTOR: cadastrarAutor, buscarAutor, listarAutores, atualizarAutor, excluirAutor, listarLivrosDoAutor
+
+    // LIVRO
     @WebMethod
     @WebResult(name = "livro")
     Livro cadastrarLivro(@WebParam(name = "titulo") String titulo,
@@ -963,48 +966,47 @@ public interface LivroWebService {
 
     @WebMethod @WebResult(name = "livro") Livro buscarLivro(@WebParam(name = "id") int id);
     @WebMethod @WebResult(name = "livro") List<Livro> listarLivros();
-    // atualizarLivro, excluirLivro, adicionarAutorAoLivro, removerAutorDoLivro
-}`},
- {tab:"Impl",path:SV+"service/LivroWebServiceImpl.java",lang:"java",why:"Implementação: transforma parâmetros em objeto e chama o controller.",pts:["<code>endpointInterface</code> liga a classe à SEI.","<code>serviceName</code>/<code>portName</code> viram <code>&lt;service&gt;</code>/<code>&lt;port&gt;</code> no WSDL (e os nomes das classes geradas no cliente).","<code>new Livro(...)</code> valida tudo antes de chegar ao controller."],
-  code:`@WebService(endpointInterface = "br.furb.biblioteca.service.LivroWebService",
-        serviceName = "LivroService",
-        portName = "LivroPort",
-        targetNamespace = BibliotecaNamespace.NS)
-public class LivroWebServiceImpl implements LivroWebService {
+    // atualizarLivro, excluirLivro
 
-    private final LivroController controller = LivroController.getInstancia();
+    // N:N: adicionarAutorAoLivro, removerAutorDoLivro
+}`},
+ {tab:"Impl",path:SV+"service/BibliotecaWebServiceImpl.java",lang:"java",why:"Implementação: transforma parâmetros em objeto e chama o controller.",pts:["<code>endpointInterface</code> liga a classe à SEI.","<code>serviceName</code>/<code>portName</code> viram <code>&lt;service&gt;</code>/<code>&lt;port&gt;</code> no WSDL (e os nomes das classes geradas no cliente).","<code>new Livro(...)</code> valida tudo antes de chegar ao controller."],
+  code:`@WebService(endpointInterface = "br.furb.biblioteca.service.BibliotecaWebService",
+        serviceName = "BibliotecaService",
+        portName = "BibliotecaPort",
+        targetNamespace = BibliotecaNamespace.NS)
+public class BibliotecaWebServiceImpl implements BibliotecaWebService {
+
+    private final AutorService autores = AutorService.getInstancia();
+    private final LivroService livros = LivroService.getInstancia();
 
     @Override
     public Livro cadastrarLivro(String titulo, int anoPublicacao, int quantidadeExemplares) {
         Livro livro = new Livro(titulo, anoPublicacao, quantidadeExemplares); // sets validam
-        return controller.inserir(livro);
+        return livros.inserir(livro);
     }
 
     @Override
     public String excluirLivro(int id) {
-        controller.excluir(id);
+        livros.excluir(id);
         return "Livro " + id + " excluído com sucesso.";
     }
     // ...
 }`},
- {tab:"Publisher",path:SV+"publisher/BibliotecaPublisher.java",lang:"java",why:"Publica os dois serviços localmente.",pts:["<code>Endpoint</code> sobe um servidor HTTP embutido, sem Tomcat.","Os dois serviços dividem a porta 8080, em caminhos diferentes.","Desativa a stack trace no Fault para a mensagem de erro ficar limpa."],
-  code:`public static final String URL_BASE = "http://localhost:8080/biblioteca";
+ {tab:"Publisher",path:SV+"publisher/BibliotecaPublisher.java",lang:"java",why:"Publica o serviço único da biblioteca localmente.",pts:["<code>Endpoint</code> sobe um servidor HTTP embutido, sem Tomcat.","Um único serviço em <code>/biblioteca</code>, com um único WSDL em <code>/biblioteca?wsdl</code>.","Desativa a stack trace no Fault para a mensagem de erro ficar limpa."],
+  code:`public static final String URL = "http://localhost:8080/biblioteca";
 
 public static void main(String[] args) {
     System.setProperty("com.sun.xml.ws.fault.SOAPFaultBuilder.disableCaptureStackTrace", "true");
     carregarDadosIniciais();
 
     ExecutorService executor = Executors.newSingleThreadExecutor();
-    publicar(URL_BASE + "/autores", new AutorWebServiceImpl(), executor);
-    publicar(URL_BASE + "/livros",  new LivroWebServiceImpl(), executor);
-}
 
-private static void publicar(String url, Object impl, ExecutorService executor) {
-    Endpoint endpoint = Endpoint.create(impl);
+    Endpoint endpoint = Endpoint.create(new BibliotecaWebServiceImpl());
     endpoint.setExecutor(executor);
-    endpoint.publish(url);
+    endpoint.publish(URL);                  // WSDL em http://localhost:8080/biblioteca?wsdl
 }`},
- {tab:"cliente/pom.xml",path:"cliente/pom.xml",lang:"xml",why:"Projeto Maven do cliente: gera as classes a partir do WSDL.",pts:["O <b>jaxws-maven-plugin</b> roda o <code>wsimport</code> na fase <code>generate-sources</code> de todo build.","Uma execução por WSDL, cada uma num pacote: <code>ws.autor</code> e <code>ws.livro</code>.","As classes geradas ficam em <code>target/generated-sources/wsimport</code>, não vão para o Git."],
+ {tab:"cliente/pom.xml",path:"cliente/pom.xml",lang:"xml",why:"Projeto Maven do cliente: gera as classes a partir do WSDL.",pts:["O <b>jaxws-maven-plugin</b> roda o <code>wsimport</code> na fase <code>generate-sources</code> de todo build.","Uma única execução, para o WSDL único, gerando tudo no pacote <code>ws</code>.","As classes geradas ficam em <code>target/generated-sources/wsimport</code>, não vão para o Git."],
   code:`<artifactId>biblioteca-soap-cliente</artifactId>
 
 <plugin>
@@ -1013,33 +1015,32 @@ private static void publicar(String url, Object impl, ExecutorService executor) 
     <version>4.0.3</version>
     <executions>
         <execution>
-            <id>wsimport-livros</id>
+            <id>wsimport-biblioteca</id>
             <goals><goal>wsimport</goal></goals>
             <configuration>
                 <wsdlDirectory>\${project.basedir}/src/main/resources/wsdl</wsdlDirectory>
-                <wsdlFiles><wsdlFile>livros.wsdl</wsdlFile></wsdlFiles>
-                <wsdlLocation>/wsdl/livros.wsdl</wsdlLocation>
-                <packageName>br.furb.biblioteca.cliente.ws.livro</packageName>
+                <wsdlFiles><wsdlFile>biblioteca.wsdl</wsdlFile></wsdlFiles>
+                <wsdlLocation>/wsdl/biblioteca.wsdl</wsdlLocation>
+                <packageName>br.furb.biblioteca.cliente.ws</packageName>
             </configuration>
         </execution>
-        <!-- execução igual para autores.wsdl → pacote ws.autor -->
     </executions>
 </plugin>`},
- {tab:"Gerado (wsimport)",path:"cliente/target/generated-sources/wsimport/br/furb/biblioteca/cliente/ws/livro/",lang:"java",why:"O que o wsimport escreve sozinho a partir do WSDL (resumido).",pts:["<code>LivroService</code> ← <code>&lt;service name=\"LivroService\"&gt;</code>; o método <code>getLivroPort()</code> ← <code>&lt;port name=\"LivroPort\"&gt;</code>.","<code>LivroWebService</code> ← <code>&lt;portType&gt;</code>: mesma assinatura das operações do servidor.","<code>Livro</code>/<code>Autor</code> ← <code>complexType</code> do XSD: só campos, getters/setters, sem validação e sem <code>toString</code>.","Também gera uma classe por mensagem (<code>CadastrarLivro</code>, <code>CadastrarLivroResponse</code>…) e o <code>ObjectFactory</code>."],
-  code:`@WebServiceClient(name = "LivroService", targetNamespace = "http://biblioteca.furb.br/",
-                  wsdlLocation = "/wsdl/livros.wsdl")
-public class LivroService extends Service {
-    public LivroService() { super(LIVROSERVICE_WSDL_LOCATION, LIVROSERVICE_QNAME); }
+ {tab:"Gerado (wsimport)",path:"cliente/target/generated-sources/wsimport/br/furb/biblioteca/cliente/ws/",lang:"java",why:"O que o wsimport escreve sozinho a partir do WSDL (resumido).",pts:["<code>BibliotecaService</code> ← <code>&lt;service name=\"BibliotecaService\"&gt;</code>; o método <code>getBibliotecaPort()</code> ← <code>&lt;port name=\"BibliotecaPort\"&gt;</code>.","<code>BibliotecaWebService</code> ← <code>&lt;portType&gt;</code>: mesma assinatura das 13 operações do servidor.","<code>Livro</code>/<code>Autor</code> ← <code>complexType</code> do XSD: só campos, getters/setters, sem validação e sem <code>toString</code>.","Também gera uma classe por mensagem (<code>CadastrarLivro</code>, <code>CadastrarLivroResponse</code>…) e o <code>ObjectFactory</code>."],
+  code:`@WebServiceClient(name = "BibliotecaService", targetNamespace = "http://biblioteca.furb.br/",
+                  wsdlLocation = "/wsdl/biblioteca.wsdl")
+public class BibliotecaService extends Service {
+    public BibliotecaService() { super(BIBLIOTECASERVICE_WSDL_LOCATION, BIBLIOTECASERVICE_QNAME); }
 
-    @WebEndpoint(name = "LivroPort")
-    public LivroWebService getLivroPort() { ... }
+    @WebEndpoint(name = "BibliotecaPort")
+    public BibliotecaWebService getBibliotecaPort() { ... }
 }
 
-@WebService(name = "LivroWebService", targetNamespace = "http://biblioteca.furb.br/")
-public interface LivroWebService {
+@WebService(name = "BibliotecaWebService", targetNamespace = "http://biblioteca.furb.br/")
+public interface BibliotecaWebService {
     @WebMethod
     @WebResult(name = "livro", targetNamespace = "")
-    @RequestWrapper(localName = "cadastrarLivro", className = "...ws.livro.CadastrarLivro")
+    @RequestWrapper(localName = "cadastrarLivro", className = "...ws.CadastrarLivro")
     public Livro cadastrarLivro(@WebParam(name = "titulo") String titulo,
                                 @WebParam(name = "anoPublicacao") int anoPublicacao,
                                 @WebParam(name = "quantidadeExemplares") int quantidadeExemplares);
@@ -1054,36 +1055,29 @@ public class Livro {          // gerado do <xs:complexType name="livro">
     protected String titulo;
     // getters e setters, SEM validação
 }`},
- {tab:"ConexaoSoap",path:CL+"ConexaoSoap.java",lang:"java",why:"Ponto único onde o cliente se conecta ao servidor.",pts:["<code>new LivroService()</code> usa o WSDL empacotado no cliente (<code>/wsdl/livros.wsdl</code>).","<code>getLivroPort()</code> devolve o <b>stub</b>, que implementa <code>LivroWebService</code>.","<code>BindingProvider.ENDPOINT_ADDRESS_PROPERTY</code> define para onde o XML vai, então dá para trocar o servidor sem gerar o código de novo."],
+ {tab:"ConexaoSoap",path:CL+"ConexaoSoap.java",lang:"java",why:"Ponto único onde o cliente se conecta ao servidor.",pts:["<code>new BibliotecaService()</code> usa o WSDL único empacotado no cliente (<code>/wsdl/biblioteca.wsdl</code>).","<code>getBibliotecaPort()</code> devolve o <b>stub</b>, que implementa <code>BibliotecaWebService</code> (todas as operações).","<code>BindingProvider.ENDPOINT_ADDRESS_PROPERTY</code> define para onde o XML vai, então dá para trocar o servidor sem gerar o código de novo."],
   code:`public class ConexaoSoap {
     public static final String URL_PADRAO = "http://localhost:8080/biblioteca";
 
-    private final AutorWebService autores;
-    private final LivroWebService livros;
+    private final BibliotecaWebService biblioteca;
 
-    public ConexaoSoap(String urlBase) {
-        autores = new AutorService().getAutorPort();   // classes geradas pelo wsimport
-        livros  = new LivroService().getLivroPort();
+    public ConexaoSoap(String url) {
+        biblioteca = new BibliotecaService().getBibliotecaPort();   // classes geradas pelo wsimport
 
-        apontarPara(autores, urlBase + "/autores");      // endereço real do servidor
-        apontarPara(livros,  urlBase + "/livros");
+        ((BindingProvider) biblioteca).getRequestContext()          // endereço real do servidor
+                .put(BindingProvider.ENDPOINT_ADDRESS_PROPERTY, url);
     }
 
-    private static void apontarPara(Object port, String endereco) {
-        ((BindingProvider) port).getRequestContext()
-                .put(BindingProvider.ENDPOINT_ADDRESS_PROPERTY, endereco);
-    }
+    public BibliotecaWebService biblioteca() { return biblioteca; }
 }`},
- {tab:"BibliotecaCliente",path:CL+"BibliotecaCliente.java",lang:"java",why:"Teste automático que prova que o serviço funciona.",pts:["Usa só tipos do pacote gerado (<code>ws.autor.Autor</code>, <code>ws.livro.Livro</code>).","<code>testarErro</code> espera uma <code>SOAPFaultException</code> e mostra o <code>faultstring</code>.","Se o servidor estiver desligado, mostra uma mensagem clara em vez da stack trace."],
-  code:`ConexaoSoap conexao = new ConexaoSoap(urlBase);
-AutorWebService autorWS = conexao.autores();
-LivroWebService livroWS = conexao.livros();
+ {tab:"BibliotecaCliente",path:CL+"BibliotecaCliente.java",lang:"java",why:"Teste automático que prova que o serviço funciona.",pts:["Usa só tipos do pacote gerado (<code>ws.Autor</code>, <code>ws.Livro</code>, <code>ws.BibliotecaWebService</code>).","<code>testarErro</code> espera uma <code>SOAPFaultException</code> e mostra o <code>faultstring</code>.","Se o servidor estiver desligado, mostra uma mensagem clara em vez da stack trace."],
+  code:`BibliotecaWebService biblioteca = new ConexaoSoap(urlBase).biblioteca();
 
-Autor tolkien = autorWS.cadastrarAutor("J. R. R. Tolkien", "Britânica", 1892);
-Livro hobbit  = livroWS.cadastrarLivro("O Hobbit", 1937, 4);
-livroWS.adicionarAutorAoLivro(hobbit.getId(), tolkien.getId());
+Autor tolkien = biblioteca.cadastrarAutor("J. R. R. Tolkien", "Britânica", 1892);
+Livro hobbit  = biblioteca.cadastrarLivro("O Hobbit", 1937, 4);
+biblioteca.adicionarAutorAoLivro(hobbit.getId(), tolkien.getId());
 
-testarErro("Título em branco", () -> livroWS.cadastrarLivro("", 2000, 1));
+testarErro("Título em branco", () -> biblioteca.cadastrarLivro("", 2000, 1));
 
 private static void testarErro(String descricao, Runnable chamada) {
     try {
@@ -1095,16 +1089,14 @@ private static void testarErro(String descricao, Runnable chamada) {
 }`},
  {tab:"ConsoleBiblioteca",path:CL+"ConsoleBiblioteca.java",lang:"java",why:"Menu interativo no console, feito pelo colega de equipe.",pts:["Menus de Autores e Livros com todas as operações do CRUD e do N:N.","Ao cadastrar um livro, já pergunta os ids dos autores para vincular.","<code>executar(...)</code> trata <code>SOAPFaultException</code> (erro de validação) e <code>WebServiceException</code> (servidor fora do ar)."],
   code:`public ConsoleBiblioteca(String urlBase) {
-    ConexaoSoap conexao = new ConexaoSoap(urlBase);   // stubs do wsimport
-    autorWs = conexao.autores();
-    livroWs = conexao.livros();
+    biblioteca = new ConexaoSoap(urlBase).biblioteca();   // stub do wsimport
 }
 
 private void cadastrarLivro() {
     String titulo = lerTexto("Título: ");
     int ano = lerInt("Ano de publicação: ");
     int qtd = lerInt("Quantidade de exemplares: ");
-    Livro livro = livroWs.cadastrarLivro(titulo, ano, qtd);
+    Livro livro = biblioteca.cadastrarLivro(titulo, ano, qtd);
     System.out.println("Livro cadastrado: " + texto(livro));
     vincularAutoresPeloId(livro.getId());
 }
@@ -1196,21 +1188,21 @@ function seed(){
   ctlLivro.adicionarAutor(d.id,m.id,noop);ctlLivro.adicionarAutor(h.id,c.id,noop);
 }
 const ctlAutor={
-  inserir(a,tr){tr("AutorController.inserir(autor)");a.id=DB.pa++;DB.autores.set(a.id,a);tr("  autores.put("+a.id+", autor)","y");return a;},
-  buscarPorId(id,tr){tr("AutorController.buscarPorId("+id+")");const a=DB.autores.get(id);if(!a)throw naoEnc("Autor",id);return a;},
-  listar(tr){tr("AutorController.listar()  → new ArrayList<>(autores.values())");return [...DB.autores.values()];},
-  atualizar(id,d,tr){tr("AutorController.atualizar("+id+", dados)");const a=this.buscarPorId(id,tr);Object.assign(a,{nome:d.nome,nacionalidade:d.nacionalidade,anoNascimento:d.anoNascimento});tr("  dados copiados para o autor "+id,"y");return a;},
-  excluir(id,tr){tr("AutorController.excluir("+id+")");this.buscarPorId(id,tr);tr("  LivroController.removerAutorDeTodosOsLivros("+id+")");for(const l of DB.livros.values())l.autores=l.autores.filter(a=>a.id!==id);DB.autores.delete(id);tr("  autores.remove("+id+")","y");}
+  inserir(a,tr){tr("AutorService.inserir(autor)");a.id=DB.pa++;DB.autores.set(a.id,a);tr("  autores.put("+a.id+", autor)","y");return a;},
+  buscarPorId(id,tr){tr("AutorService.buscarPorId("+id+")");const a=DB.autores.get(id);if(!a)throw naoEnc("Autor",id);return a;},
+  listar(tr){tr("AutorService.listar()  → new ArrayList<>(autores.values())");return [...DB.autores.values()];},
+  atualizar(id,d,tr){tr("AutorService.atualizar("+id+", dados)");const a=this.buscarPorId(id,tr);Object.assign(a,{nome:d.nome,nacionalidade:d.nacionalidade,anoNascimento:d.anoNascimento});tr("  dados copiados para o autor "+id,"y");return a;},
+  excluir(id,tr){tr("AutorService.excluir("+id+")");this.buscarPorId(id,tr);tr("  LivroService.removerAutorDeTodosOsLivros("+id+")");for(const l of DB.livros.values())l.autores=l.autores.filter(a=>a.id!==id);DB.autores.delete(id);tr("  autores.remove("+id+")","y");}
 };
 const ctlLivro={
-  inserir(l,tr){tr("LivroController.inserir(livro)");l.id=DB.pl++;DB.livros.set(l.id,l);tr("  livros.put("+l.id+", livro)","y");return l;},
-  buscarPorId(id,tr){tr("LivroController.buscarPorId("+id+")");const l=DB.livros.get(id);if(!l)throw naoEnc("Livro",id);return l;},
-  listar(tr){tr("LivroController.listar()  → new ArrayList<>(livros.values())");return [...DB.livros.values()];},
-  listarPorAutor(id,tr){tr("LivroController.listarPorAutor("+id+")");ctlAutor.buscarPorId(id,tr);return [...DB.livros.values()].filter(l=>l.autores.some(a=>a.id===id));},
-  atualizar(id,d,tr){tr("LivroController.atualizar("+id+", dados)");const l=this.buscarPorId(id,tr);Object.assign(l,{titulo:d.titulo,anoPublicacao:d.anoPublicacao,quantidadeExemplares:d.quantidadeExemplares});tr("  dados copiados para o livro "+id,"y");return l;},
-  excluir(id,tr){tr("LivroController.excluir("+id+")");this.buscarPorId(id,tr);DB.livros.delete(id);tr("  livros.remove("+id+")","y");},
-  adicionarAutor(il,ia,tr){tr("LivroController.adicionarAutor("+il+", "+ia+")");const l=this.buscarPorId(il,tr);const a=ctlAutor.buscarPorId(ia,tr);if(l.autores.some(x=>x.id===ia))throw regra("O autor "+ia+" já está vinculado ao livro "+il+".");l.autores.push(a);tr("  livro.getAutores().add(autor)","y");return l;},
-  removerAutor(il,ia,tr){tr("LivroController.removerAutor("+il+", "+ia+")");const l=this.buscarPorId(il,tr);const n=l.autores.length;l.autores=l.autores.filter(a=>a.id!==ia);if(l.autores.length===n)throw regra("O autor "+ia+" não está vinculado ao livro "+il+".");tr("  livro.getAutores().removeIf(...)","y");return l;}
+  inserir(l,tr){tr("LivroService.inserir(livro)");l.id=DB.pl++;DB.livros.set(l.id,l);tr("  livros.put("+l.id+", livro)","y");return l;},
+  buscarPorId(id,tr){tr("LivroService.buscarPorId("+id+")");const l=DB.livros.get(id);if(!l)throw naoEnc("Livro",id);return l;},
+  listar(tr){tr("LivroService.listar()  → new ArrayList<>(livros.values())");return [...DB.livros.values()];},
+  listarPorAutor(id,tr){tr("LivroService.listarPorAutor("+id+")");ctlAutor.buscarPorId(id,tr);return [...DB.livros.values()].filter(l=>l.autores.some(a=>a.id===id));},
+  atualizar(id,d,tr){tr("LivroService.atualizar("+id+", dados)");const l=this.buscarPorId(id,tr);Object.assign(l,{titulo:d.titulo,anoPublicacao:d.anoPublicacao,quantidadeExemplares:d.quantidadeExemplares});tr("  dados copiados para o livro "+id,"y");return l;},
+  excluir(id,tr){tr("LivroService.excluir("+id+")");this.buscarPorId(id,tr);DB.livros.delete(id);tr("  livros.remove("+id+")","y");},
+  adicionarAutor(il,ia,tr){tr("LivroService.adicionarAutor("+il+", "+ia+")");const l=this.buscarPorId(il,tr);const a=ctlAutor.buscarPorId(ia,tr);if(l.autores.some(x=>x.id===ia))throw regra("O autor "+ia+" já está vinculado ao livro "+il+".");l.autores.push(a);tr("  livro.getAutores().add(autor)","y");return l;},
+  removerAutor(il,ia,tr){tr("LivroService.removerAutor("+il+", "+ia+")");const l=this.buscarPorId(il,tr);const n=l.autores.length;l.autores=l.autores.filter(a=>a.id!==ia);if(l.autores.length===n)throw regra("O autor "+ia+" não está vinculado ao livro "+il+".");tr("  livro.getAutores().removeIf(...)","y");return l;}
 };
 
 const S="string",I="int";
@@ -1282,8 +1274,8 @@ function executar(){
   $("#simReq").innerHTML=hlXml(req);
 
   const lines=[];const tr=(s,c)=>lines.push([s,c||""]);
-  const impl=(o.svc==="autores"?"AutorWebServiceImpl":"LivroWebServiceImpl")+"."+o.n+"("+o.p.map(([n])=>n).join(", ")+")";
-  tr("POST /biblioteca/"+o.svc+"  →  JAX‑WS desserializa o XML");
+  const impl="BibliotecaWebServiceImpl."+o.n+"("+o.p.map(([n])=>n).join(", ")+")";
+  tr("POST /biblioteca  →  JAX‑WS desserializa o XML");
   tr(impl);
   const antes={a:new Set(DB.autores.keys()),l:new Set(DB.livros.keys())};
   let res,ok=true,touched=null;
@@ -1345,16 +1337,16 @@ const QUIZ=[
  ["O que acontece no cliente quando o servidor lança CampoObrigatorioException?",["O cliente recebe null","O cliente recebe uma SOAPFaultException com a mensagem no faultstring","A conexão cai","O servidor ignora o campo"],1,"O JAX‑WS converte a exceção em <S:Fault> (HTTP 500); o stub do cliente lança SOAPFaultException."],
  ["Por que usamos Map<Integer, Livro> e não List<Livro>?",["List não funciona com SOAP","Map acessa pelo id direto, como uma chave primária","Map ocupa menos memória","O JAXB só aceita Map"],1,"get(id), put(id, …) e remove(id) imitam operações por chave primária sem percorrer a lista."],
  ["Por que as classes modelo têm um construtor sem parâmetros?",["Para o Maven compilar","Porque o JAXB precisa instanciar o objeto ao converter XML em Java","Para o singleton funcionar","Não é necessário"],1,"O JAXB cria o objeto vazio e depois preenche os campos pelos sets."],
- ["Qual parte do WSDL contém o endereço http://localhost:8080/biblioteca/livros?",["types","portType","binding","service/port"],3,"<service> tem a <port> com <soap:address location=\"…\"/>. portType lista operações; binding define o protocolo."],
- ["O que é a SEI no projeto?",["A classe LivroWebServiceImpl","A interface LivroWebService com as operações","O arquivo pom.xml","O BibliotecaPublisher"],1,"Service Endpoint Interface: a interface anotada com @WebService. A Impl (SIB) a implementa."],
+ ["Qual parte do WSDL contém o endereço http://localhost:8080/biblioteca?",["types","portType","binding","service/port"],3,"<service> tem a <port> com <soap:address location=\"…\"/>. portType lista operações; binding define o protocolo."],
+ ["O que é a SEI no projeto?",["A classe BibliotecaWebServiceImpl","A interface BibliotecaWebService com as operações","O arquivo pom.xml","O BibliotecaPublisher"],1,"Service Endpoint Interface: a interface anotada com @WebService. A Impl (SIB) a implementa."],
  ["Como o relacionamento N:N foi implementado?",["Tabela intermediária no Map","Livro tem List<Autor>; o mesmo Autor pode estar em vários livros","Autor e Livro têm listas um do outro","Com herança"],1,"Só o Livro guarda a lista. Listas nos dois lados criariam ciclo infinito na conversão para XML."],
- ["O que acontece com os livros quando um autor é excluído?",["Os livros também são excluídos","O autor é removido da lista de autores de cada livro","A exclusão é bloqueada","Nada, fica a referência"],1,"AutorController.excluir chama removerAutorDeTodosOsLivros antes de remover o autor do Map."],
+ ["O que acontece com os livros quando um autor é excluído?",["Os livros também são excluídos","O autor é removido da lista de autores de cada livro","A exclusão é bloqueada","Nada, fica a referência"],1,"AutorService.excluir chama removerAutorDeTodosOsLivros antes de remover o autor do Map."],
  ["Por que precisamos da dependência jaxws-rt no Maven?",["Para conectar ao banco","Porque o JAX‑WS foi removido do JDK a partir do Java 11","Para gerar o HTML","Para rodar testes"],1,"Até o Java 8 vinha no JDK (javax.xml.ws). Agora vem da Eclipse Metro, com pacotes jakarta.*."],
  ["Qual a diferença principal entre SOAP e REST?",["SOAP usa JSON e REST usa XML","SOAP é um protocolo com contrato WSDL e mensagens XML; REST é um estilo baseado em recursos e verbos HTTP","REST é mais seguro","Não há diferença"],1,"SOAP: protocolo, XML, WSDL, Fault, WS‑*. REST: estilo arquitetural, recursos, GET/POST/PUT/DELETE, geralmente JSON."],
  ["Por que o cliente e o servidor são projetos separados?",["Para compilar mais rápido","Porque cliente e servidor são programas independentes que só compartilham o contrato WSDL","Porque o Maven não aceita dois main","Para usar duas versões do Java"],1,"Em SOAP o consumidor conhece apenas o WSDL. Ele pode até ser escrito em outra linguagem; não depende do código interno do servidor."],
- ["De onde vêm as classes LivroService e LivroWebService usadas pelo cliente?",["Foram copiadas do servidor","São geradas pelo wsimport a partir do WSDL","Vêm do JDK","São escritas à mão em ConexaoSoap"],1,"O jaxws-maven-plugin roda o wsimport no build e gera as classes em target/generated-sources/wsimport."],
+ ["De onde vêm as classes BibliotecaService e BibliotecaWebService usadas pelo cliente?",["Foram copiadas do servidor","São geradas pelo wsimport a partir do WSDL","Vêm do JDK","São escritas à mão em ConexaoSoap"],1,"O jaxws-maven-plugin roda o wsimport no build e gera as classes em target/generated-sources/wsimport."],
  ["O servidor renomeou um parâmetro. O que a equipe precisa fazer no cliente?",["Nada","Reiniciar o computador","Baixar o WSDL novo (atualizar-wsdl.sh) e rodar mvn clean compile","Apagar a pasta docs"],2,"O contrato mudou; o cliente precisa do WSDL novo para o wsimport gerar as classes com o nome certo."],
- ["Onde o cliente define o endereço do servidor?",["No WSDL do servidor, sem opção","Em BindingProvider.ENDPOINT_ADDRESS_PROPERTY, na classe ConexaoSoap","No pom.xml do servidor","No arquivo .gitignore"],1,"ConexaoSoap aponta cada port para urlBase + /autores ou /livros; a URL pode ser trocada com -Dservidor.url."],
+ ["Onde o cliente define o endereço do servidor?",["No WSDL do servidor, sem opção","Em BindingProvider.ENDPOINT_ADDRESS_PROPERTY, na classe ConexaoSoap","No pom.xml do servidor","No arquivo .gitignore"],1,"ConexaoSoap aponta o port único para http://localhost:8080/biblioteca; a URL pode ser trocada com -Dservidor.url."],
  ["O que o Endpoint.publish faz?",["Envia o código ao GitHub","Sobe um servidor HTTP embutido, publica o serviço e gera o WSDL","Compila o projeto","Cria o cliente"],1,"Dispensa Tomcat/GlassFish: o próprio JAX‑WS atende HTTP na porta 8080."]
 ];
 let answered=0,right=0;
